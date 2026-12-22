@@ -1,0 +1,77 @@
+.navbar-brand {
+  font-family: "CMU serif", serif;
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.navbar-brand {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.navbar-brand {
+  color: #000000;
+}
+
+/* Navbar links */
+.navbar-nav .nav-link {
+  font-size: 0.7rem;
+}
+
+/* Navbar title */
+.navbar-brand {
+  font-size: 1.2rem;
+}
+
+/* Button hover */
+.btn { transition: transform 0.15s ease; }
+.btn:hover { transform: translateY(-2px); }
+
+/* Buttons on the landing page: smaller, one row */
+.btn-row .btn {
+  font-size: 0.78rem;
+  padding: 0.3rem 0.65rem;
+  white-space: nowrap;
+}
+
+/* Button hover */
+.btn { transition: transform 0.15s ease; }
+.btn:hover { transform: translateY(-2px); }
+
+/* Table cap position */
+caption {
+  caption-side: top;
+}
+
+/* Text justification and hyphenation */
+#quarto-document-content p,
+#quarto-document-content li {
+  text-align: justify;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+}
+/* Title block: no justification (fixes subtitle spacing) */
+#title-block-header p,
+#title-block-header .subtitle {
+  text-align: left;
+  hyphens: manual;
+  -webkit-hyphens: manual;
+}
+
+/* Mobile: left-aligned text and scrollable tables */
+@media (max-width: 767.98px) {
+  #quarto-document-content p,
+  #quarto-document-content li {
+    text-align: left;
+  }
+  #quarto-document-content table {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  #quarto-document-content a,
+  .csl-entry {
+    overflow-wrap: anywhere;
+  }
+}
