@@ -50,7 +50,7 @@ format:
       - communication
       - popularity cues
       - field experiment
-      - "preregistration\\newline Word count: 8,432"
+      - preregistration
   apaquarto-docx: default
 
 nocite: |
@@ -235,7 +235,7 @@ knitr::include_graphics("figures/design/model_simplified.png")
 # Methods
 ## Open Science
 
-This manuscript features a companion website ([https://XMtRa.github.io/like_dislike_anon](https://XMtRa.github.io/like_dislike_anon)), which includes the data, research materials, analysis scripts, and a reproducible version of this manuscript. **To protect participants' privacy, the text of the comments is not publicly available; researchers can request access for scientific purposes.** The hypotheses, sample size, research materials, analyses, and exclusion criteria were preregistered ([https://osf.io/a6tzc/?view_only=5d0ef9fe5e1745878cd1b19273cdf859](https://osf.io/a6tzc/?view_only=5d0ef9fe5e1745878cd1b19273cdf859)). In some cases, the preregistered approach had to be changed, which we outline below. Additional information regarding these changes can be found on the [companion website](https://XMtRa.github.io/like_dislike_anon)).
+This manuscript features a companion website ([https://XMtRa.github.io/like_dislike_anon](https://XMtRa.github.io/like_dislike_anon)), which includes the data, research materials, analysis scripts, and a reproducible version of this manuscript. **To protect participants' privacy, the text of the comments is not publicly available; researchers can request access for scientific purposes.** The hypotheses, sample size, research materials, analyses, and exclusion criteria were preregistered ([https://osf.io/a6tzc/?view_only=5d0ef9fe5e1745878cd1b19273cdf859](https://osf.io/a6tzc/?view_only=5d0ef9fe5e1745878cd1b19273cdf859)). In some cases, the preregistered approach had to be changed, which we outline below. Additional information regarding these changes can be found on the [companion website](https://XMtRa.github.io/like_dislike_anon).
 
 ## Procedure
 
@@ -259,7 +259,7 @@ A quota sample that matched the German population in terms of age, gender, and f
 
 ## Data Analysis
 
-**In this section, we present our modeling strategy. Additional information regarding all analyses can be found on the [companion website](https://XMtRa.github.io/like_dislike_anon)).**
+**In this section, we present our modeling strategy. Additional information regarding all analyses can be found on the [companion website](https://XMtRa.github.io/like_dislike_anon).**
 
 As preregistered, we first analyzed all hypotheses using structural equation modeling with latent variables. All privacy calculus variables were included as simultaneous predictors of communication (i.e., the log-transformed number of words). The effects of the popularity cues were tested using contrasts. Because the assumption of multivariate normality was violated, we used robust maximum likelihood estimation [@klinePrinciplesPracticeStructural2016]. All analyses controlled for age, gender, and education. Hypotheses were tested with a one-sided and research questions with a two-sided significance level of 5%.
 
@@ -281,13 +281,13 @@ n_coded <- unique(results_dim$n[results_dim$Outcome == "depth"])
 
 **The data were analyzed using `r r_citations`. The comments were classified using Python (Version 3.10+).**
 
-Additional information regarding the hurdle models and simpler frequentist analyses (i.e., logistic, OLS, and negative binomial regressions), the coding, the prompt, and the model comparison  can be found on the [companion website](https://XMtRa.github.io/like_dislike_anon)).
+Additional information regarding the hurdle models and simpler frequentist analyses (i.e., logistic, OLS, and negative binomial regressions), the coding, the prompt, and the model comparison  can be found on the [companion website](https://XMtRa.github.io/like_dislike_anon).
 
 ## Measures
 
 Factorial validity was assessed using confirmatory factor analyses (CFA). If the CFAs revealed insufficient fit, malfunctioning items were deleted. All items were measured on bipolar 7-point scales. Answer options were visualized as follows: -3 (*strongly disagree*), -2 (*disagree*), -1 (*slightly disagree*), 0 (*neutral*), +1 (*slightly agree*), +2 (*agree*), +3 (*strongly agree*). For the analyses, answers were coded from 1 to 7. All items measuring the same variable were presented in randomized order on the same page.
 
-All measures showed high factorial validity**, although the RMSEA of gratifications and self-efficacy (both .13) exceeded our preregistered maximum of .10**. For an overview of the means, standard deviations, factorial validity, and reliability, see [Table 1](#tab-cfa). For the variables' distributions, see @fig-corrplot. All items can be found in the appendix below. Additional information regarding all items and their distributions can be found on the [companion website](https://XMtRa.github.io/like_dislike_anon)).
+All measures showed high factorial validity**, although the RMSEA of gratifications and self-efficacy (both .13) exceeded our preregistered maximum of .10**. For an overview of the means, standard deviations, factorial validity, and reliability, see [Table 1](#tab-cfa). For the variables' distributions, see @fig-corrplot. All items can be found in the appendix below. Additional information regarding all items and their distributions can be found on the [companion website](https://XMtRa.github.io/like_dislike_anon).
 
 `<a id="tab-cfa"></a>`{=html}`\hypertarget{tab-cfa}{}`{=latex}
 ```{r}
@@ -591,7 +591,7 @@ knitr::include_graphics("figures/results/effects.png")
 
 **We then reanalyzed the effects of the popularity cues on communication. Compared to the control condition without popularity cues, participants tended to write fewer words if like buttons were present, but the interval narrowly included zero (`r report("words", "Like vs. control", digits = 0)`).** However, implementing both like and dislike buttons affected communication. Contrary to what we expected, implementing both popularity cues *decreased* communication. **If both popularity cues were present, participants wrote on average `r est("words", "Like & dislike vs. control", digits = 0) %>% abs()` fewer words (`r hdi("words", "Like & dislike vs. control", digits = 0)`).** The introduction of both cues hence led to a `r effect_lkdlk_prcnt %>% as.integer()`% decline in the number of words that were written.
 
-Finally, we tested if the effect of the popularity cues on communication was potentially mediated by the privacy calculus variables. Results showed that this was not the case. The popularity cues only affected behavior but not the predictors of the privacy calculus model. The results suggest that the effect was either direct or mediated by other variables not included here [@coenenIndirectEffectOmitted2022]. Additional information regarding these analyses can be found on the [companion website](https://XMtRa.github.io/like_dislike_anon)).
+Finally, we tested if the effect of the popularity cues on communication was potentially mediated by the privacy calculus variables. Results showed that this was not the case. The popularity cues only affected behavior but not the predictors of the privacy calculus model. The results suggest that the effect was either direct or mediated by other variables not included here [@coenenIndirectEffectOmitted2022]. Additional information regarding these analyses can be found on the [companion website](https://XMtRa.github.io/like_dislike_anon).
 
 **For an overview of all effects on communication, see [Table 3](#tab-results).**
 
@@ -664,7 +664,7 @@ knitr::include_graphics("figures/results/two_steps.png")
 
 **Finally, we explored whether the content of the comments differed. If comments can be evaluated by others, people might avoid controversial or negative statements. Descriptively, `r content_pct("Control")`% of all comments were controversial in the control condition, compared to `r content_pct("Like")`% with like buttons and `r content_pct("Like & dislike")`% with like and dislike buttons. However, the intervals included one, both for controversial comments (like vs. control: `r content_res("controversial", "Like vs. control")`; like and dislike vs. control: `r content_res("controversial", "Like & dislike vs. control")`) and for negative comments (`r content_res("negative", "Like vs. control")`; `r content_res("negative", "Like & dislike vs. control")`). Among the privacy calculus variables, there were two relations: Participants who were more concerned about their privacy were somewhat more likely to write controversial comments (`r content_res("controversial", "Privacy concerns")`), although the interval only just excluded one, and participants with more self-efficacy were more likely to write negative comments (`r content_res("negative", "Self-efficacy")`). Because we ran several tests, these results should be interpreted with caution.**
 
-**Additional information regarding all analyses and additional robustness checks can be found on the [companion website](https://XMtRa.github.io/like_dislike_anon)).**
+**Additional information regarding all analyses and additional robustness checks can be found on the [companion website](https://XMtRa.github.io/like_dislike_anon).**
 
 `<a id="tab-dimensions"></a>`{=html}`\hypertarget{tab-dimensions}{}`{=latex}
 ```{r}
@@ -772,12 +772,30 @@ In experiments, only the treatment variable should be manipulated, while all oth
 
 \newpage
 
+# Declarations
+
+## Conflict of Interest
+
+The authors do not have any conflicts of interest to report.
+
+## Use of AI Services
+
+We used Claude (Anthropic) to revise parts of the manuscript; to check the analyses; to check the analysis code and write parts of the code; to edit figures; and to build the companion website. We reviewed all output and take full responsibility for the content.
+
+## Data Availability Statement
+
+The data, research materials, analysis scripts, and a reproducible version of the manuscript are available on the companion website (https://XMtRa.github.io/like_dislike_anon). To protect participants' privacy, the text of the comments is not publicly available; researchers can request access for scientific purposes.
+
+## Ethical Approval
+
+This study was conducted in Germany, where external ethical approval in psychological research is still not common and only required in specific cases. Such cases include (a) the expectation that participants take risks, (b) when deliberately not informing participants about the study procedure, or (c) when stimulating participants physically (DFG, 2023), none of which were the case in this study. All participants provided explicit consent to participate in the study and to allow the sharing of their data, and were informed regarding the study aims and scope.
+
 # References
 
 ::: {#refs}
 :::
 
-# Questionnaire Items {#apx-items}
+# Items {#apx-items}
 
 ## Response format
 
