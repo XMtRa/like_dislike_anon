@@ -1,0 +1,15 @@
+{
+  "hash": "ac7b6947808190bcdbb4dcf3b9307b67",
+  "result": {
+    "engine": "knitr",
+    "markdown": "---\ntitle: \"Power Analyses\"\nbibliography: \n  - bibliography/references.bib\n\nformat:\n  html:\n    toc: true\n    toc-depth: 3\n    toc-expand: 2\n    code-fold: true\n    code-summary: \"Show code\"\n---\n\n\n\nWe estimate the required sample size, the achieved power, and the smallest effects that we could detect reliably.\n\nIn what follows, we report power analyses for our study. Please note that we conduct a rudimentary power analysis, assuming bivariate correlations. (At the time, we were not yet aware of the existence of power analyses for multivariate structural equation models.)\n\n\n\nWe first estimate the sample size necessary to find small effects in 95% of all cases.\n\n\n::: {.cell}\n\n```{.r .cell-code}\n# estimate pwr-samplesize\npwr.r.test(\n  r = r_sesoi, \n  sig.level = alpha, \n  power = power_desired, \n  alternative = \"greater\"\n  ) %T>%\n  print %$% \n  n %>% \n  round(0) ->\n  n_desired\n```\n\n::: {.cell-output .cell-output-stdout}\n\n```\n\n     approximate correlation power calculation (arctangh transformation) \n\n              n = 1077\n              r = 0.1\n      sig.level = 0.05\n          power = 0.95\n    alternative = greater\n```\n\n\n:::\n:::\n\n\nWe then compute the power we have achieved with our final sample size to detect small effects.\n\n\n::: {.cell}\n\n```{.r .cell-code}\n# compute pwr-achieved\npwr.r.test(\n  n = n_final, \n  r = r_sesoi, \n  sig.level = alpha, \n  alternative = \"greater\"\n  ) %T>%\n  print %$% \n  power %>% \n  round(2) ->\n  power_achieved\n```\n\n::: {.cell-output .cell-output-stdout}\n\n```\n\n     approximate correlation power calculation (arctangh transformation) \n\n              n = 559\n              r = 0.1\n      sig.level = 0.05\n          power = 0.765\n    alternative = greater\n```\n\n\n:::\n:::\n\n\nWe finally compute what effect size we are likely to find in 95% of all cases given our final sample size.\n\n\n::: {.cell}\n\n```{.r .cell-code}\n# estimate pwr-sensitivity\npwr.r.test(\n  n = n_final, \n  power = power_desired, \n  sig.level = alpha, \n  alternative = \"greater\"\n  ) %T>%\n  print %$% \n  r %>% \n  round(2) ->\n  r_sensitive\n```\n\n::: {.cell-output .cell-output-stdout}\n\n```\n\n     approximate correlation power calculation (arctangh transformation) \n\n              n = 559\n              r = 0.138\n      sig.level = 0.05\n          power = 0.95\n    alternative = greater\n```\n\n\n:::\n:::\n\n\n\n",
+    "supporting": [],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

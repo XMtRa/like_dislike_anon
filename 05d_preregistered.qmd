@@ -1,0 +1,363 @@
+---
+title: "Preregistered Analyses"
+bibliography: 
+  - bibliography/references.bib
+
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-expand: 2
+    code-fold: true
+    code-summary: "Show code"
+---
+
+```{r setup, include=F}
+knitr::opts_chunk$set(
+  warning = FALSE, 
+  echo = TRUE, 
+  error = FALSE, 
+  message = FALSE, 
+  prompt = FALSE, 
+  tidy = FALSE,  
+  fig.height = 6, 
+  fig.width = 8
+  )
+
+options(
+  digits = 3, 
+  width = 120
+  )
+
+# results of the previous page (the pages build on one another and run in the order of the menu)
+load("data/workspace_full.RData")
+invisible(lapply(packages, library, character.only = TRUE))
+```
+
+On this page, we report the preregistered analyses, which tested all hypotheses using structural equation modeling. Note that we report the updated model, as in the paper; for the model as it was originally preregistered, see [Robustness Checks](05f_robustness.qmd#originally-preregistered-model). We first report the correlations and distributions of all variables, and then test the assumptions. For all deviations from the preregistration, see [Changes to Preregistration](02b_prereg_changes.rmd).
+
+# Correlations and Distributions
+
+In what follows, we report zero-order correlations, distributions, and scatterplots of the variables' factor scores. Gratifications and trust refer to the general scales, which we also used in the exploratory analyses (the preregistered analyses use general gratifications and specific trust).
+
+```{r cor-plot, fig.height=10, fig.width=10}
+# upper panels: correlations; diagonal: densities; 
+# lower panels: scatter plots with linear (solid) and quadratic (dotted) regression lines
+panel_scatter <- function(data, mapping, ...) {
+  ggplot(data = data, mapping = mapping) +
+    geom_jitter(alpha = .15, size = .4, width = .05, height = .05) +
+    geom_smooth(method = "lm", formula = y ~ x, se = FALSE, colour = "black", linewidth = .5) +
+    geom_smooth(method = "lm", formula = y ~ poly(x, 2), se = FALSE, colour = "black", linewidth = .5, linetype = "dotted")
+  }
+
+# only the versions of gratifications and trust used in the main analyses (i.e., the general scales)
+d_cor <- 
+  d_fs %>% 
+  select(
+    -version, 
+    -"Gratifications\nspecific", 
+    -"Trust\nspecific"
+    ) %>% 
+  rename(
+    "Gratifications" = "Gratifications\ngeneral", 
+    "Trust" = "Trust\ngeneral"
+    )
+
+fig_cor <- 
+  ggpairs(
+    d_cor,
+    upper = list(continuous = wrap("cor", digits = 2, stars = FALSE)),
+    lower = list(continuous = panel_scatter),
+    diag  = list(continuous = wrap("densityDiag"))
+    ) + 
+  theme_bw()
+
+print(fig_cor)
+
+ggsave(
+  "figures/results/cor_plot.png",
+  plot = fig_cor,
+  bg = "white",
+  width = 10,
+  height = 10
+  )
+```
+
+# Assumptions
+## Multivariate Normal Distribution
+
+```{r}
+# create subset of data with all items that were used
+items_used <- 
+  c(
+    "words", 
+    "GR02_01", "GR02_02", "GR02_03", "GR02_04", "GR02_05", 
+    "PC01_01", "PC01_02", "PC01_04", "PC01_05", "PC01_06", "PC01_07", 
+    "TR01_01", "TR01_02", "TR01_03", "TR01_04", "TR01_05", "TR01_06", "TR01_07", "TR01_08", "TR01_09",
+    "TR02_01", "TR02_02", "TR02_03", 
+    "PD01_01", "PD01_02", "PD01_03", "PD01_04", "PD01_05", 
+    "SE01_01", "SE01_02", "SE01_03", "SE01_04", 
+    "male", "age", "edu"
+    )
+d_sub <- d[, items_used]
+
+# test multivariate normal distribution
+mvn_result <- mvn(d_sub, mvn_test = "mardia")
+mvn_result$multivariate_normality
+```
+
+Shows that multivariate normal distribution is violated. We hence use maximum likelihood estimation with robust standard errors and a Satorra-Bentler scaled test statistic.
+
+## Influential Cases
+
+In what follows, we test for influential cases in the baseline model, to detect potentially corrupt data (e.g., people who provided response patterns). Specifically, we compute Cook's distance.
+
+[Note: The following lines stopped working after some time, potentially due to changes in package. We can hence not recreate them here, but refer to results obtained before.]
+
+```{r eval=F}
+# cooks_dis <- 
+#   gCD(
+#     d, 
+#     model_baseline
+#     ) %T>% 
+#   plot()
+```
+
+The following ten cases have a particularly strong influence on the baseline model.
+
+```{r eval=F}
+# infl_cases <- 
+#   invisible(
+#     rownames(
+#       print(
+#         cooks_dis
+#         )
+#       )
+#     )
+```
+
+Let's inspect these cases.
+
+```{r eval=F}
+# infl_cases_tokens <- 
+#   d[infl_cases, "id"] %>% 
+#   as_vector()
+
+# d %>% 
+#   filter(
+#     id %in% infl_cases_tokens
+#     ) %>% 
+#   select(
+#     id, 
+#     GR01_01:SE01_06, 
+#     topics_entered:reactions, 
+#     TIME_SUM_t1, 
+#     TIME_SUM_t2
+#     ) %>% 
+#   kable() %>% 
+#   kable_styling("striped") %>% 
+#   scroll_box(width = "100%")
+```
+
+These data do not reveal potential cases of response patterns. Indeed, answer times suggest that respondents were diligent.
+
+# Privacy Calculus
+
+```{r}
+model <- "
+  pri_con =~ PC01_01 + PC01_02 + PC01_04 + PC01_05 + PC01_06 + PC01_07 
+  grats_gen =~ GR02_01 + GR02_02 + GR02_03 + GR02_04 + GR02_05
+  pri_delib =~ PD01_01 + PD01_02 + PD01_03 + PD01_04 + PD01_05
+  self_eff =~ SE01_01 + SE01_02 + SE01_03 + SE01_04
+  SE01_01 ~~ x*SE01_02
+  SE01_03 ~~ x*SE01_04
+  trust_community =~ TR01_01 + TR01_02 + TR01_03
+  trust_provider =~ TR01_04 + TR01_05 + TR01_06
+  trust_system =~ TR01_07 + TR01_08 + TR01_09
+  
+  trust_spec =~ trust_community + trust_provider + trust_system
+
+words_log ~ a1*pri_con + b1*grats_gen + c1*pri_delib + d1*self_eff + e1*trust_spec
+
+# Covariates
+words_log + GR02_01 + GR02_02 + GR02_03 + GR02_04 + GR02_05 + PC01_01 + PC01_02 + PC01_04 + PC01_05 + PC01_06 + PC01_07 + TR01_01 + TR01_02 + TR01_03 + TR01_04 + TR01_05 + TR01_06 + TR01_07 + TR01_08 + TR01_09 + PD01_01 + PD01_02 + PD01_03 + PD01_04 + PD01_05 + SE01_01 + SE01_02 + SE01_03 + SE01_04 ~ male + age + edu
+
+# Covariances
+male ~~ age + edu
+age ~~ edu
+"
+
+fit_prereg <- 
+  lavaan::sem(
+    model, 
+    data = d, 
+    estimator = "MLR", 
+    missing = "ML"
+    )
+
+summary(
+  fit_prereg, 
+  fit = TRUE, 
+  std = TRUE
+  )
+
+rsquare_fit_prereg <- 
+  inspect(
+    fit_prereg, 
+    what = "rsquare"
+    )["words"]
+```
+
+Results show that there's only one significant predictor of Communication, being self-efficacy. The other predictors are in the direction as planned, albeit not significant. Trust, however, shows the inverse relation as effect, that is, more trust, less communication.
+
+# Effects of Popularity Cues
+
+## Confidence Intervals
+
+The easiest way to assess the effect of the experimental manipulation on the variables is by visualizing their means. If 83% confidence intervals don't overlap, the variables differ significantly across the conditions. One can quickly see that there aren't any major effects.
+
+```{r}
+# violin plot
+fig_fs_m <- 
+  ggplot(
+    gather(
+      d_fs, 
+      variable, 
+      value, 
+      -version) %>% 
+      mutate(
+        variable = factor(
+          variable, 
+          levels = var_names_breaks
+          )
+        ),
+    aes(
+      x = version, 
+      y = value, 
+      fill = version
+      )
+    ) +
+  geom_violin(
+    trim = TRUE
+    ) +
+  stat_summary(
+    fun.y = mean, 
+    geom = "point"
+    ) +
+  stat_summary(
+    fun.data = mean_se, 
+    fun.args = list(mult = 1.39), 
+    geom = "errorbar", 
+    width = .5
+    ) + 
+  facet_wrap(
+    ~ variable, 
+    nrow = 2
+    ) + 
+  theme_bw() +
+  theme(
+    axis.title.y = element_blank(),
+    axis.title.x = element_blank(),
+    plot.title = element_text(hjust = .5),
+    panel.spacing = unit(.9, "lines"),
+    text = element_text(size = 12),
+    legend.position="none",
+    legend.title = element_blank()) +
+  coord_cartesian(
+    ylim = c(0, 7)
+    ) +
+  scale_fill_brewer(
+    palette = "Greys"
+    )
+ggsave(
+  "figures/results/violin_plot.png", 
+  width = 8, 
+  height = 6
+  )
+fig_fs_m
+```
+
+## SEM
+
+In what follows, we also report explicit statistical tests of the differences between the conditions using contrasts. 
+
+**Like & Like-Dislike vs. Control**
+
+```{r}
+model <- "
+  pri_con =~ PC01_01 + PC01_02 + PC01_04 + PC01_05 + PC01_06 + PC01_07
+  grats_gen =~ GR02_01 + GR02_02 + GR02_03 + GR02_04 + GR02_05
+  pri_delib =~ PD01_01 + PD01_02 + PD01_03 + PD01_04 + PD01_05
+  self_eff =~ SE01_01 + SE01_02 + SE01_03 + SE01_04
+  SE01_01 ~~ x*SE01_02
+  SE01_03 ~~ x*SE01_04
+  trust_community =~ TR01_01 + TR01_02 + TR01_03
+  trust_provider =~ TR01_04 + TR01_05 + TR01_06
+  trust_system =~ TR01_07 + TR01_08 + TR01_09
+  trust_spec =~ trust_community + trust_provider + trust_system
+
+  pri_con + grats_gen + pri_delib + self_eff + trust_spec ~ like + likedislike
+  words_log ~ a*pri_con + b*grats_gen + c*pri_delib + d*self_eff + e*trust_spec + f*like + g*likedislike
+
+# Covariates
+words_log + GR02_01 + GR02_02 + GR02_03 + GR02_04 + GR02_05 + PC01_01 + PC01_02 + PC01_04 + PC01_05 + PC01_06 + PC01_07 + TR01_01 + TR01_02 + TR01_03 + TR01_04 + TR01_05 + TR01_06 + TR01_07 + TR01_08 + TR01_09 + PD01_01 + PD01_02 + PD01_03 + PD01_04 + PD01_05 + SE01_01 + SE01_02 + SE01_03 + SE01_04 ~ male + age + edu
+"
+
+fit_lik_ctrl <- 
+  lavaan::sem(
+    model = model, 
+    data = d, 
+    estimator = "MLR", 
+    missing = "ML", 
+    fixed.x = FALSE
+    )
+
+summary(
+  fit_lik_ctrl, 
+  fit = TRUE, 
+  std = TRUE
+  )
+```
+
+No significant effects of popularity cues on privacy calculus.
+
+**Like-Dislike & Control vs. Like**
+
+```{r}
+model <- "
+  pri_con =~ PC01_01 + PC01_02 + PC01_04 + PC01_05 + PC01_06 + PC01_07
+  grats_gen =~ GR02_01 + GR02_02 + GR02_03 + GR02_04 + GR02_05
+  pri_delib =~ PD01_01 + PD01_02 + PD01_03 + PD01_04 + PD01_05
+  self_eff =~ SE01_01 + SE01_02 + SE01_03 + SE01_04
+  SE01_01 ~~ x*SE01_02
+  SE01_03 ~~ x*SE01_04
+  trust_community =~ TR01_01 + TR01_02 + TR01_03
+  trust_provider =~ TR01_04 + TR01_05 + TR01_06
+  trust_system =~ TR01_07 + TR01_08 + TR01_09
+  trust_spec =~ trust_community + trust_provider + trust_system
+
+  pri_con + grats_gen + pri_delib + self_eff + trust_spec + words_log ~ likedislike + control
+
+# Covariates
+words_log + GR02_01 + GR02_02 + GR02_03 + GR02_04 + GR02_05 + PC01_01 + PC01_02 + PC01_04 + PC01_05 + PC01_06 + PC01_07 + TR01_01 + TR01_02 + TR01_03 + TR01_04 + TR01_05 + TR01_06 + TR01_07 + TR01_08 + TR01_09 + PD01_01 + PD01_02 + PD01_03 + PD01_04 + PD01_05 + SE01_01 + SE01_02 + SE01_03 + SE01_04 ~ male + age + edu
+"
+fit_lik_ctrl <- 
+  lavaan::sem(
+    model = model, 
+    data = d, 
+    estimator = "MLR", 
+    missing = "ML")
+
+summary(
+  fit_lik_ctrl, 
+  fit = TRUE, 
+  std = TRUE
+  )
+```
+
+No significant effects of popularity cues on privacy calculus.
+
+```{r save, include=F}
+# used by the next page
+save.image("data/workspace_full.RData")
+```

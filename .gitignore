@@ -38,26 +38,19 @@ title_page.pdf
 _site/*.RDataTmp
 *.RData
 *.RDataTmp
-*.RData
 /.quarto/
 ~$*
 *.fff
 *.ttt
-*_files/
 
 /.luarc.json
 
-assets/cache/
-assets/figures/
+.cache/
 
-*.fff
-*.ttt
 *.rmarkdown
-*_files/
 /site_libs/
 /*.html
 /*.pdf
-.quarto/
 data/*RDataTmp*
 
 # iCloud-Duplikate
@@ -65,5 +58,22 @@ data/*RDataTmp*
 * 2.*
 
 
+# saved hurdle models (are refitted if missing)
+data/models/
+
 # needed by the manuscript (anonymized)
 !data/workspace.RData
+
+# comments: only files without text are part of the repository, everything else is ignored
+data/comments/*
+!data/comments/README.md
+!data/comments/icr[0-9].xlsx
+!data/comments/eval_report_coding_v*.xlsx
+!data/comments/codes_reliability.csv
+!data/comments/system_prompt.txt
+!data/comments/final/
+data/comments/final/*
+!data/comments/final/comments_classified_final.csv
+
+# Word version of the manuscript: only produced locally
+docs/*.docx

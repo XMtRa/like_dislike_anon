@@ -1,0 +1,105 @@
+---
+title: "Changes to Preregistration"
+aliases:
+  - 08_preregistration_changes.html
+format:
+  html:
+    toc: true
+    toc-depth: 2
+---
+
+The hypotheses, design, measures, and analyses of this study were preregistered (see [Original Preregistration](02a_prereg_original.qmd)). That said, we deviated from the preregistration in several ways. In what follows, please find all deviations we are aware of, together with our reasons. All analyses that were not preregistered should be considered exploratory.
+
+# Overview
+
+| Aspect | Preregistered | Now |
+|:---|:-------|:-------|
+| Hypotheses | H1--H13 | Same content; reworded, reordered, and renumbered |
+| Research questions | 10, including effects on trust and self-efficacy | Effects on trust and self-efficacy dropped; differences between dimensions of self-disclosure added |
+| Outcome | Words plus reactions (log-transformed) | Words only |
+| Speeders (T2) | Excluded if faster than 6 minutes | Excluded if faster than 3 minutes |
+| Gratifications | 5 general items | Specific gratifications added |
+| Trust | One construct with three targets | General and specific trust |
+| Main analysis | One structural equation model with all predictors | Preregistered model (frequentist) plus exploratory Bayesian models with one predictor each |
+| Comparison of websites | Three models with two websites each | Models with all three websites |
+| Covariates | Age and gender | Age, gender, and education |
+| Missing data | Imputation | Full information maximum likelihood |
+| Indirect effects | Tested | Not tested |
+| Power | 80% | 95% |
+| Exploratory tests | Bonferroni-Holm correction | No strong inferences |
+
+: Overview of all changes. {tbl-colwidths="[20,38,42]"}
+
+# Theoretical Background
+
+In general, instead of analyzing _self-disclosure_ specifically, we decided to analyze communication more broadly. Initially, we operationalized self-disclosure as the log of the number of words plus likes and dislikes. However, based on peer feedback, we realized that this operationalization is too coarse to represent self-disclosure. Hence, we now analyze the mere quantity of communication, which is less controversial. Results of the model with the original outcome are reported in the [Robustness Checks](05f_robustness.qmd).
+
+## Hypotheses
+
+The order, wording, and numbering of the hypotheses were changed, but not their content:
+
+| Preregistration | Paper | Effect |
+|:--|:--|:-----|
+| H1 | H2 | Gratifications on communication |
+| H2 | H1 | Privacy concerns on communication |
+| H3 | H3 | Self-efficacy on communication |
+| H4 | H4 | Trust on communication |
+| H5 | H5a | Like vs. control on communication |
+| H6 | H6a | Like and dislike vs. control on communication |
+| H7 | H5b | Like vs. control on gratifications |
+| H8 | H6b | Like and dislike vs. control on gratifications |
+| H9 | H5c | Like vs. control on privacy concerns |
+| H10 | H7a | Like and dislike vs. like on privacy concerns |
+| H11 | H5d | Like vs. control on privacy deliberation |
+| H12 | H6c | Like and dislike vs. control on privacy deliberation |
+| H13 | H7b | Like and dislike vs. like on privacy deliberation |
+
+: Numbering of the hypotheses in the preregistration and in the paper. {tbl-colwidths="[22,18,60]"}
+
+## Research Questions
+
+We dropped the research questions on whether popularity cues affect self-efficacy and trust (RQ5 to RQ10 in the preregistration), because we realized that they did not make sense theoretically. During the revision, we added a new research question, which asks whether results differ across the dimensions of self-disclosure. It was not preregistered.
+
+# Methods
+
+## Exclusion Criteria
+
+Initially, we planned to exclude all participants who finished the questionnaire in less than 6 minutes. However, when checking these participants individually, we realized that this would have excluded participants whose answers seemed perfectly fine. We hence relaxed the criterion to 3 minutes, which led to the exclusion of 29 participants. Results changed only marginally and do not hinge on exclusion (see [Robustness Checks](05f_robustness.qmd)).
+
+## Gratifications
+
+In the preregistration, we stated that we would measure gratifications using five general items (e.g., "Using the participation platform had many benefits for me"). However, we had also designed items for more specific gratifications, which we did not include in the preregistration (the template stated that variables that are not part of the confirmatory analyses do not need to be listed). These specific measures were hence used for exploratory analyses.
+
+## Trust
+
+Originally, we operationalized trust for three targets (i.e., provider, website, and other users) using four subdimensions (i.e., general trust, ability, benevolence, and integrity). Only later did we realize that the literature differentiates between general and specific trust beliefs, which we could conceptualize with the items we measured. As a result, in the paper we now differentiate both dimensions.
+
+# Analyses
+
+## Statistical Model
+
+As preregistered, we first tested all hypotheses using structural equation modeling. However, there were two problems. First, most participants did not write a comment, and the number of words was strongly skewed. Second, the predictors were closely related, which makes it difficult to interpret their effects in one single model. We hence additionally estimated Bayesian models, with one model per predictor: hurdle models for communication, and linear models for the dimensions of self-disclosure, the moderation analyses, and the effects of the popularity cues on the privacy calculus variables. These models were not preregistered. As a rule, all preregistered analyses are frequentist, and all exploratory analyses in the paper are Bayesian. The results of both analyses are reported on the website (see [Preregistered Analyses](05d_preregistered.qmd) and [Exploratory Analyses](05e_exploratory.qmd)).
+
+## Comparison of the Websites
+
+We planned to compare the websites in three separate models, each including only participants from two websites. Instead, we now analyze all three websites together, which makes use of the entire sample.
+
+## Covariates
+
+We additionally controlled for education, which we forgot to mention in the preregistration. Results do not differ, but we think education should be included. As preregistered, we also report the results without covariates (see [Robustness Checks](05f_robustness.qmd)).
+
+## Missing Data
+
+We planned to impute missing data using expectation maximization with bootstrapping. Instead, the structural equation models use full information maximum likelihood, which includes all available data without having to impute them.
+
+## Indirect Effects
+
+We found no apparent effects of the three websites on the privacy calculus variables. As a result, we did not test the indirect effects proposed in the preregistration.
+
+## Power Analyses
+
+In the preregistration, the power analyses aimed for a power of 80%. In the meantime, we have come to believe that, if logistically possible, it is better to strive for balanced alpha and beta errors, which with an alpha of 5% leads to a desired power of 95%. The power analyses reported in the paper hence aim for 95%.
+
+## Inferences
+
+In the preregistration, we stated that we would analyze the exploratory research questions using a Bonferroni-Holm correction. In the meantime, we have come to understand that formal inference tests for exploratory analyses are debatable, for example because the number of tests one could control for is potentially infinite. Instead, we decided not to make strong inferences on the basis of the exploratory analyses.

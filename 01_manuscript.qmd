@@ -1,0 +1,873 @@
+---
+title: Likes or Dislikes, Gratifications or Concerns?
+aliases:
+  - 01b_manuscript_rev.html
+shorttitle: "Popularity cues & privacy calculus"
+date: today
+
+author:
+  - name: "Anonymous Submission"
+    corresponding: true
+    email: blinded@review.org
+    affiliations:
+      - name: "Blinded for Review"
+
+keywords:
+  - privacy calculus
+  - communication
+  - popularity cues
+  - field experiment
+  - preregistration
+
+abstract: |
+  The privacy calculus model states that people weigh risks and benefits before communicating online. This paper analyzes three questions: (1) How robust is the privacy calculus, can it be replicated with actual behavior in realistic online settings? (2) Do we need to extend the model by integrating more socio-psychological measures such as trust, self-efficacy, and privacy deliberation? (3) How strongly is the privacy calculus affected by affordances such as like and dislike buttons? In a one-week field experiment ($N$ = 559), participants discussed a political topic on a website with (a) like buttons, (b) like and dislike buttons, or (c) no buttons. **Hypotheses, design, and analyses were preregistered. In the preregistered analyses, only self-efficacy consistently predicted communication. We then adapted our analyses, because most participants did not write a comment (zero-inflation) and because the predictors were closely related (collinearity). In these exploratory Bayesian analyses, participants with more privacy concerns and privacy deliberation communicated less, whereas participants with more gratifications, trust, and self-efficacy communicated more. The privacy calculus mainly explained whether people communicated, but less so how broadly or deeply they disclosed. Like and dislike buttons did not significantly affect the privacy calculus variables. Participants wrote less if both buttons were present, but only in the exploratory analyses. Taken together, the results are in line with the privacy calculus, but need to be confirmed in future studies.**
+
+
+bibliography:
+  - bibliography/r-references.bib
+  - bibliography/references.bib
+  
+format:
+  html:
+    title: "Likes or Dislikes, Gratifications or Concerns?"
+    subtitle: "A One-Week Field Experiment Analyzing the Effects of Popularity Cues on the Privacy Calculus in Online Communication"
+    csl: _extensions/wjschne/apaquarto/apa.csl
+    # download offered on the website (the Word version is only produced locally)
+    format-links: false
+    other-links:
+      - text: "PDF"
+        href: 01_manuscript.pdf
+        icon: file-pdf
+    language:
+      other-links-title: "Download"
+  apaquarto-pdf:
+    title: "Likes or Dislikes, Gratifications or Concerns? A One-Week Field Experiment Analyzing the Effects of Popularity Cues on the Privacy Calculus in Online Communication"
+    documentmode: man
+    floatsintext: true
+    numbered-lines: true
+    keywords:
+      - privacy calculus
+      - communication
+      - popularity cues
+      - field experiment
+      - "preregistration\\newline Word count: 8,432"
+  apaquarto-docx: default
+
+nocite: |
+  @landisMeasurementObserverAgreement1977
+
+# the nocite entry does not indicate a meta-analysis (otherwise, apaquarto adds a note to the references)
+meta-analysis: false
+---
+
+```{r include=F}
+knitr::opts_chunk$set(
+  cache=F, 
+  echo=F, 
+  warning=F, 
+  message=F
+  )
+options(
+  digits = 2
+)
+
+# inline numbers: thousands separator with comma (e.g., 2,000)
+knitr::knit_hooks$set(inline = function(x) {
+  if (is.numeric(x)) {
+    # round as knitr does by default (digits option), then add the comma
+    x <- format(round(x, getOption("digits")), big.mark = ",",
+                scientific = FALSE, trim = TRUE, digits = 15)
+  }
+  paste(as.character(x), collapse = ", ")
+})
+```
+
+```{r setup, include=F}
+# install github packages
+# devtools::install_github("tdienlin/td@v.0.0.2.3")
+
+# load packages
+pcks <- c(
+  "devtools", 
+  "english",
+  "jpeg", 
+  "knitr", 
+  "lavaan", 
+  "magrittr", 
+  "papaja", 
+  "png", 
+  "pwr", 
+  "semTools", 
+  "td", 
+  "tidyverse"
+  )
+
+invisible(
+  lapply(
+    pcks 
+    # , install.packages
+    , library
+    , character.only = TRUE
+    )
+  )
+
+# create bib with r-packages
+cache_path <- knitr::opts_chunk$get("cache.path")
+dir.create(cache_path, recursive = TRUE, showWarnings = FALSE)
+writeLines(pcks, paste0(cache_path, "__packages"))
+r_refs(file = "bibliography/r-references.bib")
+
+# load bib
+r_citations <- 
+  cite_r(
+    "bibliography/r-references.bib"
+    , footnote = FALSE
+    , withhold = FALSE
+    , pkgs = c(
+      "brms"
+      , "tidyverse"
+      , "lavaan"
+      , "marginaleffects"
+      , "papaja" 
+      , "pwr"
+      , "quanteda"
+      , "semTools"
+      )
+    )
+```
+
+```{r load-data, cache=F, include=F}
+load("data/workspace.RData")
+```
+
+# Introduction
+
+According to the privacy paradox, the way users share information online is erratic [@barnesPrivacyParadoxSocial2006]: Although strongly concerned about their privacy, people communicate much personal information online [@taddickenUsesPrivacyOnline2011]. However, despite its popularity in both academic research [@masurUnderstandingEffectsConceptual2023] and the public press [@newyorkpublicradioPrivacyParadox2018], empirical support for the privacy paradox is tenuous [@baruhOnlinePrivacyConcerns2017]. **As an alternative explanation**, research is increasingly building on the privacy calculus model [@dienlinPrivacyCalculusTheories2023], which states that communication online can be explained by perceived risks and expected benefits [@bolUnderstandingEffectsPersonalization2018; @krasnovaOnlineSocialNetworks2010].
+
+Although the privacy calculus has gained momentum in academic research, several important questions remain unanswered. First, the privacy calculus' empirical foundation needs to be improved [@knijnenburgDeathPrivacyCalculus2017]. To date, much research on the privacy calculus builds on (a) self-reports of behavior [@krasnovaOnlineSocialNetworks2010], (b) vignette approaches [@bolUnderstandingEffectsPersonalization2018], or (c) one-shot experiments in the lab [@treptePrivacyCalculusContextualized2020]. Self-reports are often unreliable measures of online behavior [@parrySystematicReviewMetaanalysis2021], vignette approaches have limited external validity, and one-shot experiments cannot analyze effects of sustained use. The first aim is therefore to replicate the privacy calculus model in a more authentic and long-term setting using actual behavioral data. Doing so will show its robustness, and it will help understand if behavior is better explained by the privacy paradox approach or by the privacy calculus model.
+
+Second, the privacy calculus model is criticized for neglecting the actual process of weighing **benefits and costs** and for over-emphasizing rationality [@knijnenburgDeathPrivacyCalculus2017]. According to critics, simply showing that both concerns and gratifications correlate with communication online does not prove that an explicit weighing process took place. Instead, we would need to find out if people deliberately compare costs and benefits before communicating online. Therefore, we will also **measure** the process of comparing **benefits and costs** explicitly, **drawing on the privacy deliberation process described by @omarzuDisclosureDecisionModel2000.** Next, focusing exclusively on costs and benefits might not fully capture how and why users engage online. We, hence, extend the privacy calculus by analyzing how online communication is affected by trust and self-efficacy, two variables **that shape the conditions under which risks and benefits are weighed** [@metzgerPrivacyTrustDisclosure2004].
+
+Online behavior is determined by the person and their external circumstances [@bazarovaIntegrationIndividualisticNetworked2020; @treptePrivacyCalculusContextualized2020; @spottswoodShouldShareThat2017]. **The privacy calculus assumes that much of our behavior is rational and self-determined. But how strongly does this process depend on online affordances?** It is well known that the affordances of many online services are optimized to elicit as much interaction as possible [@ellisonSocialNetworkSite2015; @masurBehavioralContagionSocial2021], for example via low-threshold communication features such as likes, shares, replies, or reactions  [@carrPredictingThresholdPerceived2018]. Implicit and explicit cues on how a website is used can increase communication [@spottswoodShouldShareThat2017; @treptePrivacyCalculusContextualized2020]. How large are the effects of external popularity cues such as like and dislike buttons compared to the internal weighing of benefits and costs? And how easily can the mechanisms of the privacy calculus be affected by means of popularity cues?
+
+In conclusion, in this paper we contribute to communication theory by means of (a) replication, (b) falsification, (c) extending the range of existing theory, (d) elucidating mechanisms, and (e) theory comparison [@deandreaIncreasingClarityWhere2017]. **To explain, regarding *replication*, theories need to hold beyond the studies in which they were developed. We hence test whether prior findings on the privacy calculus, which mostly rest on self-reports, vignettes, or one-shot experiments, can also be observed for actual behavior over the course of one week. Regarding *falsification*, a theory is informative only if it can be wrong. We therefore preregistered specific predictions that our data could contradict: If people who are more concerned did not communicate less, or if people who obtain more gratifications did not communicate more, this would speak against the privacy calculus. The same predictions allow for *theory comparison*, because the privacy paradox implies that concerns and communication are unrelated. We *extend the range of existing theory* by including trust and self-efficacy, and we aim to *elucidate mechanisms* by testing whether popularity cues affect communication via the privacy calculus. Finally, we contribute (f) a new operationalization and measure of privacy deliberation.**
+
+# Literature Review
+
+In this section, we review the literature on the privacy calculus and derive our hypotheses. We first summarize prior evidence on the core calculus of concerns and gratifications, then extend it with privacy deliberation, trust, and self-efficacy, and finally discuss how popularity cues may affect the process.
+
+## Replicating the Privacy Calculus
+
+The privacy calculus analyzes why people communicate online. When are we willing to engage in a conversation? It builds on the calculus of behavior [@lauferPrivacyConceptSocial1977] and states that people are weighing risks and benefits before actively communicating. Communication is closely related to privacy, which is defined as a "voluntary and temporary withdrawal of a person from the general society" [@westinPrivacyFreedom1967, p. 7]. People regulate their privacy by deciding what and what not to communicate [@dienlinPrivacyProcessModel2014]. Communication is therefore also closely related to self-disclosure. Just as it is impossible to not communicate, communication inherently promotes self-disclosure. In a recent study, communication quantity and the frequency of expressing one's political opinion were almost indistinguishable ($r$ = .91; **AUTHORS**). Next to breadth and depth, communication quantity is hence often considered a central dimension of self-disclosure [@omarzuDisclosureDecisionModel2000]. **Quantity refers to how much people communicate. Breadth refers to how many different topics they address. Depth refers to how personal the shared information is [@omarzuDisclosureDecisionModel2000]. The three dimensions do not necessarily go together. Someone can write a lot without revealing much about themselves. Others might write only a short comment, but share a personal experience or strong emotions.**
+
+**The three dimensions also differ in what is considered appropriate online. Writing a lot is rarely a problem, and most platforms encourage it. Depth is more delicate. In public online contexts, audiences are large, often unknown, and stem from different social contexts [@marwickNetworkedPrivacyHow2014; @vitakImpactContextCollapse2012]. Accordingly, highly intimate disclosures were judged as less appropriate when they were shared publicly than when they were shared privately [@bazarovaPublicIntimacyDisclosure2012]. For breadth, norms likely depend on the platform. If a website is dedicated to one topic, addressing many other topics might be considered off-topic. Users can hence comply with the norms of a website and communicate a lot, while still revealing little about themselves. Looking at quantity only might therefore miss important aspects of self-disclosure.**
+
+Sharing information carries risks, as recipients may reuse it in different contexts, potentially harming the original sender [@masurBehavioralContagionSocial2021]. As a result, people who aim to avoid risks should be inclined to share less information, especially in online contexts where audiences are much larger [@vitakImpactContextCollapse2012]. Indeed, empirical research confirms that people with higher privacy needs and privacy concerns are less likely to communicate online [@krasnovaOnlineSocialNetworks2010; @masurTransformativeNotHow2021; @masurUnderstandingEffectsConceptual2023]. This finding is now confirmed by several meta-analyses and reviews [@baruhOnlinePrivacyConcerns2017; @dienlinDoesPrivacyParadox2021; @gerberExplainingPrivacyParadox2018]. **That said, the evidence is not uniform. A recent replication of three key studies found that perceived risks were again related to less self-disclosure, whereas the negative relations of privacy concerns were not replicated consistently [@masurPrivacyCalculusPrivacy2026].** Similarly, people who are more concerned about their privacy also engage in more privacy protection behaviors [@baruhOnlinePrivacyConcerns2017; @stubenvollLivingEasyEyes2022]. **Concerns raise the perceived likelihood and severity of negative consequences of sharing. People who are more concerned should hence withhold information and communicate less.**
+
+Even outweighing concerns, the most relevant drivers of online communication are expected gratifications [@dienlinExtendedPrivacyCalculus2016; @bolUnderstandingEffectsPersonalization2018; @kezerGettingPrivacyCalculus2022]. **For example, a preregistered experiment showed that people were more willing to disclose if they perceived more benefits, both compared to other people and compared to themselves across situations [@meierPrivacyCalculusRevisited2022].** On average, people are happy to trade in parts of their privacy to receive something more valuable in return [@lauferPrivacyConceptSocial1977]. In online communication, the most important benefits include social support, social capital, entertainment, information-seeking, and self-presentation [@dhirUnderstandingRelationshipIntensity2017; @ellisonBenefitsFacebookFriends2007; @krasnovaOnlineSocialNetworks2010; @whitingWhyPeopleUse2013]. **These benefits can be obtained only through active participation: Social support, social capital, entertainment, information-seeking, and self-presentation all require users to write, react, or reply. Users who expect more of these gratifications should therefore be more motivated to communicate.**
+
+H1: People who are more concerned about their privacy are less likely to communicate actively on a website.
+
+H2: People who obtain more gratifications from using a website are more likely to communicate actively on a website.
+
+## Extending the Privacy Calculus
+
+Although the privacy calculus implies that people explicitly compare benefits and risks before communicating online, prior research has **rarely measured this aspect directly** [@knijnenburgDeathPrivacyCalculus2017]. Only observing that privacy concerns or expected gratifications and communication online are related does not prove that an explicit weighing process took place [@knijnenburgDeathPrivacyCalculus2017]. Instead, we need to analyze if, and if so by how much, people actively deliberate about their privacy by comparing benefits and risks, and whether doing so influences their willingness to communicate. Self-disclosure theory [@omarzuDisclosureDecisionModel2000; @altmanPrivacyConceptualAnalysis1976] suggests that if the benefits of communication are attractive, deciding whether or not to communicate is a "conscious and deliberative process" [@omarzuDisclosureDecisionModel2000, p. 183]. **The idea that people deliberate before they disclose is not new  [@omarzuDisclosureDecisionModel2000]. What is missing, however, is a way to measure it. We hence extend the privacy calculus by operationalizing privacy deliberation and measuring it directly.** Privacy deliberation captures the extent to which individuals explicitly compare risks and benefits before communicating with others.
+
+How could deliberating about one's privacy affect communication? On the one hand, it could reduce subsequent communication. Refraining from communication---the primary means of connecting with others [@altmanPrivacyConceptualAnalysis1976]---often requires restraint [@omarzuDisclosureDecisionModel2000]. This is especially true for social media, which are designed to foster communication and participation [@ellisonSocialNetworkSite2015; @masurBehavioralContagionSocial2021]. Actively thinking about whether communicating is worthwhile might be the first step toward not participating. In addition, actively reflecting on one's behavior represents a central and Type 2 approach toward decision making, which is often associated with more critical and cautious behavior [@kahnemanThinkingFastSlow2011; @pettyCommunicationPersuasionCentral1986].
+
+On the other hand, deliberating about privacy might also increase communication. The default behavior in online contexts is passively browsing the content, but not actively engaging in communication [@ozimekActivePassiveBehavior2023]. Especially in new contexts without prior experience, actively pondering one's options might trigger users to leave their default state of passiveness and to become active and involved. In light of the numerous benefits mentioned above, it might make sense to conclude that participation is beneficial, thereby fostering communication [@krasnovaOnlineSocialNetworks2010].
+
+RQ1: Do people who deliberate more actively about their privacy communicate more or less **often** online?
+
+<!-- The aforementioned weighing process is not flawless or perfect. -->
+It is useful to understand the privacy calculus from the perspective of *bounded rationality* [@simonBoundedRationality1990]. Bounded rationality states that "(1) humans are cognitively constrained; (2) these constraints impact decision making; and (3) difficult problems reveal the constraints and highlight their significance" [@bendorBoundedRationality2015, p. 1303]. It is important to emphasize that although human behavior is considered *partly* irrational, bounded rationality does not state that it is *completely* irrational [@gigerenzerBoundedRationalityAdaptive2002]. Instead, rationality needs to be understood as a continuum. And in the context of online privacy, rationality is impeded by information asymmetries, present bias, intangibility, illusory control, or herding [@acquistiSecretsLikesDrive2020]. It follows that to provide a more complete picture, **additional factors that influence how and whether the weighing takes place should also be considered.**
+
+**We include two further factors, trust and self-efficacy, because both are directly connected to the logic of the privacy calculus. The calculus assumes that people can assess and weigh risks and benefits. In many online situations, however, this assessment is incomplete, because users cannot fully see how their information will be used [@acquistiSecretsLikesDrive2020]. Trust reduces this uncertainty and acts as a shortcut when risks cannot be evaluated [@gefenTrustTAMOnline2003; @metzgerPrivacyTrustDisclosure2004]. Self-efficacy determines whether people feel able to act on the outcome of the weighing, such as writing a comment while managing their privacy [@dienlinExtendedPrivacyCalculus2016]. Trust and self-efficacy therefore do not replace the calculus but shape how it is applied.**
+
+**There is also a methodological reason to include both variables. If we leave them out, we might overestimate how strongly privacy concerns relate to communication. For example, some people might say that they are concerned when, in fact, they mostly do not feel able to participate. Similarly, if we trust a provider, we are likely less concerned and also communicate more.**
+
+Two central factors that help us understand online communication are self-efficacy and trust [@hossainICTEnabledVirtual2004; @metzgerPrivacyTrustDisclosure2004]. Privacy violations create psychological distress [@ledbetterParentchildPrivacyBoundary2019]. Experiencing online contexts as a safe space that users can sufficiently control is important for engaging in online communication. If users are more familiar, experienced, and knowledgeable in a given online context, they are more likely to navigate that online context successfully and to communicate actively [@baruhOnlinePrivacyConcerns2017; @kramerMasteringChallengeBalancing2020; @parkDigitalLiteracyPrivacy2013a]. People with more privacy self-efficacy engage more successfully in self-withdrawal [@dienlinExtendedPrivacyCalculus2016] and protective online behavior [@boermanExploringMotivationsOnline2021a; @vanooijenPrivacyCynicismIts2022]. **At the same time, there was only limited evidence that privacy self-efficacy changes how strongly privacy concerns relate to privacy behaviors [@wangDisentanglingParadoxPrivacy2026]. We therefore analyze self-efficacy as a predictor in its own right.**
+
+**Importantly, we need to distinguish two types of self-efficacy. *Privacy self-efficacy* refers to feeling able to protect one's privacy. Depending on the context, it can lead to both less and more communication: People who know how to protect themselves might withdraw more successfully, but they might also feel safe enough to participate. In line with this reasoning, in a representative U.S. sample privacy self-efficacy was related to more self-withdrawal, but not to self-disclosure [@dienlinExtendedPrivacyCalculus2016]. *Communication self-efficacy*, in contrast, refers to feeling able to participate, for example to write a comment and to express one's opinion. Here, the prediction is clearer. Even if the benefits outweigh the risks, people will communicate only if they feel able to do so. In this study, we hence focus on communication self-efficacy.** Hence, if users possess more self-efficacy to participate, they should also communicate more.
+
+H3: People are more likely to communicate on a website when their self-efficacy to actively use the website is higher.
+
+In all situations where people lack experience, control, or competence, a central variable to understand behavior is trust [@gefenTrustTAMOnline2003]. Trust plays a key role especially in online contexts [@metzgerPrivacyTrustDisclosure2004; @metzgerEffectsSiteVendor2006a]. Users often cannot control the environment or the way their information is handled [@acquistiSecretsLikesDrive2020; @braunlichLinkingLooseEnds2020]. Trust either captures "*specific* beliefs dealing primarily with the integrity, benevolence, and ability of another party" [@gefenTrustTAMOnline2003, p. 55, emphasis added] or a "*general* belief that another party can be trusted" [@gefenTrustTAMOnline2003, p. 55, emphasis added]. In online contexts, there are different targets of trust, including (a) the information system, (b) the provider, (c) the Internet, and (d) the community of other users [@sollnerWhyDifferentTrust2016]. People who put more trust in the providers of networks, for example, disclose more personal information [@liEmpiricalStudiesOnline2011]. **A recent meta-analysis of 79 studies likewise showed that people with more trust use social media more and disclose more about themselves [@dombrowskiTakingStockSocial2026].** To comprehensively capture and understand online communication, trust should hence be included.
+
+H4: People are more likely to communicate on a website when they have greater trust in the provider, the website, and the other users.
+
+## Analyzing the Impact of Popularity Cues
+
+How are the privacy calculus and communication affected by the context, the digital infrastructure? How easily can the calculus be manipulated externally? Central tools to afford and govern online behavior are popularity cues such as like and dislike buttons [@stsiampkouskayaNotExperimentalStudy2023]. Popularity cues have been shown to affect behavior [@kramerMasteringChallengeBalancing2020; @masurBehavioralContagionSocial2021; @treptePrivacyCalculusContextualized2020]. For example, online comments that already have several dislikes are more likely to receive further dislikes [@muchnikSocialInfluenceBias2013]. When users disagree with a post, they are more likely to click on a button labeled *respect* compared to a button labeled *like* [@stroudRecommendRespectAltering2017].
+
+How and why might popularity cues affect the privacy calculus? In analyzing this question, it makes sense to analyze the cues' underlying affordances [@ellisonSocialNetworkSite2015; @foxDistinguishingTechnologiesSocial2017]. Affordances are mental representations of how objects might be used. They emphasize that it is not the *objective features* that determine behavior, but rather our *subjective perceptions* [@gibsonEcologicalApproachVisual2015]. Popularity cues such as like and dislike buttons, which are of primary interest in this study, are understood as "paralinguistic digital affordances" [@carrPredictingThresholdPerceived2018, p. 142], lowering thresholds to partake in online communication. **Popularity cues are hence directly related to the privacy calculus. They change what users can expect from communicating: Likes promise social rewards, which are benefits. Dislikes signal possible social sanctions, which are costs. External affordances can thus feed into the internal weighing of benefits and costs. They can change how large the expected benefits and risks are, and how much users think about them.**
+
+Popularity cues likely impact the privacy calculus via two underlying theoretical mechanisms [@kramerMasteringChallengeBalancing2020]: First, the *mere presence* of popularity cues might affect whether people are willing to disclose. Being able to attract likes might afford active communication. The mere option to receive dislikes, conversely, might inhibit communication. Second, *actually receiving* likes or dislikes might affect behavior, by means of positive reinforcement (likes) or punishment (dislikes) [@skinnerScienceHumanBehavior2014]. To illustrate, likes are affirmative and embody the positivity bias of social media [@schreursExposurePositivityBias2022]. Receiving a like online is similar to receiving a compliment offline [@carrPredictingThresholdPerceived2018; @sumnerFunctionalApproachFacebook2017]. Like buttons afford and emphasize a _gain frame_ [@rosoffHeuristicsBiasesCyber2013]. These gains can be garnered only through active participation. In situations where people can gain immediate positive outcomes, concerns and risks that are more vague and in the future often become less relevant [present bias, @ainslieHyperbolicDiscounting1992]. Because like buttons emphasize positive outcomes, it is likely that concerns decrease.  In situations where there is more to win, people might also more actively deliberate about whether or not to communicate. 
+
+Dislikes, instead, represent a punishment, introducing a *loss frame*. Websites featuring both like *and* dislike buttons should therefore be more ambivalent compared to websites without popularity cues, fostering privacy deliberation. Privacy concerns should not be reduced anymore: People who need more privacy are also more shy and risk averse [@dienlinWhoNeedsPrivacy2024]. Implementing the dislike button might therefore increase privacy concerns, canceling out the positive effects of the like button. At the same time, communication and benefits might still be increased compared to a website without like and dislike buttons, as online benefits are often considered to outweigh risks [positivity bias, @schreursExposurePositivityBias2022].
+
+**Popularity cues might affect not only how much people write, but also what they write. Users can adapt the content of their comments, for example by avoiding controversial or highly personal statements when negative feedback is possible. This is a form of privacy management.**
+
+**Finally, popularity cues might also change how strongly the privacy calculus variables are related to communication. For example, if a website includes dislike buttons, writing a comment comes with an additional risk. People who are concerned about their privacy might hence be more likely to act on their concerns and to stay silent. If a website includes only like buttons, in contrast, concerns might matter less. We did not preregister hypotheses for such moderation effects, but we explore them below.**
+
+H5:	Compared to a control group with no like and dislike buttons, people who use a website with like buttons (a) communicate more; (b) obtain more gratifications; (c) are less concerned about their privacy; and (d) deliberate more about whether they should communicate online.
+
+H6:	Compared to a control group with no like and dislike buttons, people who use a website with like *and* dislike buttons (a) communicate more; (b) obtain more gratifications; and (c) deliberate more about whether they should communicate online.
+
+H7:	Compared to people who use a website with only like buttons, people who use a website with like and dislike buttons (a) are more concerned about their privacy, and (b) deliberate more about whether they should communicate online.
+
+**As outlined above, communication quantity is only one dimension of self-disclosure, next to breadth and depth [@omarzuDisclosureDecisionModel2000]. We hence also analyze whether our results differ across these three dimensions.**
+
+**RQ2: Do the results differ across the three dimensions of self-disclosure, that is, quantity, breadth, and depth?**
+
+In conclusion, this leads to an updated and extended model of the privacy calculus, in which the affordances of online contexts affect communication mediated via experienced privacy concerns, expected gratifications, privacy deliberation, self-efficacy, and trust. **Finally, we explore whether the model also explains how broadly and deeply people disclose.** For an overview of the theoretical model, see @fig-model.
+
+```{r}
+#| label: fig-model
+#| echo: false
+#| fig-align: center
+#| fig-cap: "Overview of the extended privacy calculus model."
+#| out-width: "80%"
+
+# knitr::include_graphics("figures/design/model_simplified.pdf")
+knitr::include_graphics("figures/design/model_simplified.png")
+```
+
+# Methods
+## Open Science
+
+This manuscript features a [companion website](https://XMtRa.github.io/like_dislike_anon), which includes the data, research materials, analysis scripts, and a reproducible version of this manuscript. **To protect participants' privacy, the text of the comments is not publicly available; researchers can request access for scientific purposes.** The hypotheses, sample size, research materials, analyses, and exclusion criteria were preregistered (see on [OSF](https://osf.io/a6tzc/?view_only=5d0ef9fe5e1745878cd1b19273cdf859)). In some cases, the preregistered approach had to be changed. Additional information regarding these changes can be found on the companion website.
+
+## Procedure
+
+The study was designed as an online field experiment with three different groups. The first experimental group used a website that included like buttons; the second experimental group used an identical website including both like and dislike buttons; and the control group used an identical website without like and dislike buttons. Participants were randomly assigned to one of the three websites in a between-subjects design. The data were collected in Germany. Participants were recruited using the professional panel agency Norstat. **Norstat allowed us to draw a quota sample matching the German population in age, gender, and federal state. We collected the data in Germany because the website, topic, and materials were designed in German.** As an incentive, participants were awarded digital points to receive special offers from online retailers. Participants had to be over 18 years old and reside in Germany. In a first step, the company sent its panel members an invitation to participate in the study. In this invitation, panel members were asked to participate in a study analyzing the current threat posed by terrorist attacks. Members who agreed to participate were sent the first questionnaire (*T1*). The questionnaire (a) asked participants about their sociodemographic background, (b) provided more details about the study, and (c) included a registration link for the website, which was introduced as a “participation platform”. Afterward, participants were randomly assigned to one of the three websites. After registration was completed, participants were invited (but not obliged) to visit the website and to discuss the topic of the terrorism threat in Germany. **We chose terrorism as the discussion topic because it attracts strong media attention and shapes mass media debates [@voelkerHowTerroristAttacks2024]. Germany has also been among the Western European countries most affected by right-wing terrorism and violence [@ravndalRTVTrendReport2021], and Islamist attacks are highly prevalent and visible in the media. Attacks have also targeted everyday places such as Christmas markets, which is why many people feel personally affected. The topic is also well suited to our content analysis: it links to personal attitudes, which is useful for coding valence, and its salience and personal relevance elicit personal experiences.** Participants could use the website and write comments over the course of one week. **We chose one week to allow sustained use of the platform beyond a one-shot exposure, while limiting dropout and the risk that external events would change the discussion during the field phase.** Subsequently, participants received a follow-up questionnaire in which the self-reported measures reported below were collected (*T2*).
+
+![Screenshot of the landing page and of communication taking place. Translated into English.](figures/website/website_comments_translated.png){#fig-website width="100%" fig-align="center"}
+
+The website was programmed based on the open-source software [discourse](https://www.discourse.org/). To make sure the website was professional and authentic, several pretests with students from the local university were run. `r english::english(n_users) |> stringr::str_to_sentence()` participants created a user account on the website (see below) and used the website actively. Overall, they spent `r format(round(sum(d_raw$time_read, na.rm = TRUE) / 3600), big.mark = ",")` hours online, wrote `r format(sum(d_raw$post_count, na.rm = TRUE), big.mark = ",")` comments, and clicked on `r format(sum(d_raw$reactions, na.rm = TRUE), big.mark = ",")` popularity cues. All communication was checked, and there were no instances of people providing meaningless text or doubting the experiment. For a screenshot of the landing page and for examples of comments, see @fig-website.
+
+## Power Analysis
+
+Sample size was determined using a priori power analyses. The power analyses were based on estimates from the literature. When researching aspects of privacy online [e.g., @baruhOnlinePrivacyConcerns2017], effects are often small [i.e., $r$ = .10, @cohenPowerPrimer1992]. Hence, the minimum effect size was set to be $r$ = `r r_sesoi %>% my_round("std")`. The aim was to be able to detect this effect with a probability of at least 95% (i.e., power = 95%). Using the regular alpha level of 5%, power analyses suggested a minimum sample size of $N$ = `r n_desired %>% format(big.mark = ",")`. In the end, we were able to include $N$ = `r n_final` in the analyses (see below), which was significantly lower than the original aim. With this sample size, the study had a power of `r power_achieved * 100`% to find an effect at least as large as $r$ = `r r_sesoi %>% my_round("std")`. Sensitivity analyses showed that the current study could still yield reliable results (i.e., with a power of 95%) for effects at least as large as $r$ = `r r_sensitive %>% my_round("std")`. In conclusion, although not as powerful as planned, the study is still adequately powered to find the small effects reported in the privacy literature [@baruhOnlinePrivacyConcerns2017].
+
+## Participants
+
+A quota sample that matched the German population in terms of age, gender, and federal state was collected. In sum, `r n_t1 %>% format(big.mark = ",")` participants completed the survey at T1; `r n_users` participants created a user account on the website;  and `r n_t2` participants completed the survey at T2. The data were connected using tokens and IP addresses. For technical reasons, the data of several participants could not be matched (for example, because they used different devices for the respective steps). In the end, the data of `r n_matched` participants could be matched successfully. Considered unreasonably fast, `r n_speeding %>% english()` participants were excluded who finished the questionnaire at T2 in less than three minutes. To detect atypical data and response patterns, Cook's distance was calculated. We excluded `r english(n_resp_pattern)` participants with clear response patterns (i.e., straight-lining). The final sample included $N$ = `r n_final` participants. The sample characteristics at T1 and T2 were as follows. T1: age = `r round(age_t1_m, 0)` years, gender = `r round(male_t1_m, 2)*100`% male, college degree = `r round(college_t1_m, 2)*100`%. T2: age = `r round(age_final_m, 0)` years, gender = `r round(male_final_m, 2)*100`% male, college degree = `r round(college_final_m * 100, 0)`%. One participant did not report their gender.
+
+## Data Analysis
+
+**In this section, we present our modeling strategy. Additional information regarding all analyses can be found on the companion website.**
+
+As preregistered, we first analyzed all hypotheses using structural equation modeling with latent variables. All privacy calculus variables were included as simultaneous predictors of communication (i.e., the log-transformed number of words). The effects of the popularity cues were tested using contrasts. Because the assumption of multivariate normality was violated, we used robust maximum likelihood estimation [@klinePrinciplesPracticeStructural2016]. All analyses controlled for age, gender, and education. Hypotheses were tested with a one-sided and research questions with a two-sided significance level of 5%.
+
+**We then ran additional analyses that were not preregistered and that we hence consider exploratory. For all exploratory analyses, we used Bayesian models. We report posterior means together with 95% credible intervals (CI). If the interval excludes zero (or one, in the case of odds ratios), we consider this evidence for an effect. We used the default priors of brms, which are flat for all effects. The results hence depend mostly on the data. We estimated one model per predictor and controlled for age, gender, and education. All privacy calculus variables were standardized, so that effects refer to a one-SD increase in the predictor.**
+
+**To analyze communication, we used hurdle models. The underlying logic is that communication consists of two steps: People first decide whether to write a comment at all, and only then how much they write. A logistic regression captures only the first step. It treats participants who wrote three words the same as participants who wrote a thousand. A linear regression captures how much people write, but it is not suited for outcomes with many zeros. The hurdle model combines both. In the first part (the hurdle), a logistic regression estimates how likely participants are to communicate at all. In the second part, a gamma regression estimates how many words participants wrote if they communicated. Both parts together yield the expected number of words across all participants, and this is the effect we report. Because the model can handle zeros and skewness, we used the raw number of words. In the preregistered structural equation models, in contrast, the number of words was log-transformed. Additional information regarding the hurdle models and simpler frequentist analyses (i.e., logistic, OLS, and negative binomial regressions) can be found on the companion website.**
+
+```{r dimensions}
+# results per dimension of self-disclosure (created in 05f)
+results_dim <- read.csv("data/results/results_dimensions.csv")
+n_coded <- unique(results_dim$n[results_dim$Outcome == "depth"])
+```
+
+**To analyze self-disclosure, we coded the content of all comments. Two research assistants manually coded a stratified random sample of 150 comments (50 per condition). The remaining comments were classified with qwen3.8:27b-q4_K_M, an open-source large language model run locally via Ollama with a few-shot system prompt and a temperature of 0. We chose it after comparing it with a pretrained zero-shot NLI classifier and other LLM few-shot classifiers against the manually coded sample. Qwen3.8:27b-q4_K_M showed the highest agreement with the human coders (Cohen's $\kappa$ = .66–.81, Krippendorff's $\alpha$ = .66–.90 across variables). Manually coded comments keep their human labels in all analyses. Additional information regarding the coding, the prompt, and the model comparison can be found on the companion website.**
+
+**We analyzed the three dimensions of self-disclosure (i.e., quantity, breadth, and depth) separately. For quantity, we log-transformed the number of words. For breadth and depth, we averaged the codes across all comments of a participant. Participants who did not comment did not disclose anything. Breadth and depth are therefore defined only for participants who wrote at least one coded comment ($n$ = `r n_coded` with complete data). For the descriptive analyses, we also computed an overall index of self-disclosure: We standardized the number of words, breadth, and depth, and averaged them, setting all three to zero for participants who did not comment.**
+
+**To analyze whether the results differ across the dimensions of self-disclosure (RQ2), we again distinguished the two steps. First, we analyzed *whether* participants commented. This is the logistic part of the hurdle models, which we report as odds ratios. This step is identical for all three dimensions. Second, we analyzed *how* participants disclosed, looking only at those who commented. Here, there are no zeros left to model. We hence used Bayesian linear models, with quantity, breadth, and depth as standardized outcomes. To make the results less sensitive to outliers and unequal variances, we used a t-distribution and allowed the residual variance to differ across the predictor. We used the same type of model to test whether the popularity cues affected the privacy calculus variables. To test whether the popularity cues changed how strongly these variables were related to communication, we added interactions to the hurdle models. To test whether comments were more or less controversial or negative, we analyzed individual comments, using multilevel logistic regressions with random intercepts for participants.**
+
+**The data were analyzed using `r r_citations`. The comments were classified using Python (Version 3.10+). Additional information regarding all Python packages and their versions can be found on the companion website.**
+
+## Measures
+
+Factorial validity was assessed using confirmatory factor analyses (CFA). If the CFAs revealed insufficient fit, malfunctioning items were deleted. All items were measured on bipolar 7-point scales. Answer options were visualized as follows: -3 (*strongly disagree*), -2 (*disagree*), -1 (*slightly disagree*), 0 (*neutral*), +1 (*slightly agree*), +2 (*agree*), +3 (*strongly agree*). For the analyses, answers were coded from 1 to 7. All items measuring the same variable were presented in randomized order on the same page.
+
+All measures showed high factorial validity**, although the RMSEA of gratifications and self-efficacy (both .13) exceeded our preregistered maximum of .10**. For an overview of the means, standard deviations, factorial validity, and reliability, see [Table 1](#tab-cfa). For the variables' distributions, see @fig-corrplot. Additional information regarding all items and their distributions can be found on the companion website.
+
+`<a id="tab-cfa"></a>`{=html}`\hypertarget{tab-cfa}{}`{=latex}
+```{r}
+#| label: CFA
+#| echo: false
+#| results: asis
+
+tab <- facval_tab %>%
+  select(-any_of("alpha")) %>%
+  filter(rownames(.) != "Gratifications specific") %>%
+  magrittr::set_rownames(sub("Gratifications general", "Gratifications", rownames(.))) %>%
+  rename(`p` = pvalue) %>%
+  mutate(df = as.character(as.integer(df)))
+
+cap  <- "Psychometric Properties, Factorial Validity, and Reliability of Measures"
+note <- "omega = Raykov's composite reliability coefficient omega; ave = average variance extracted."
+
+if (knitr::is_latex_output()) {
+  apa_table(tab, caption = cap, note = note,
+            align = c("l", rep("r", 11)), linesep = "", font_size = "footnotesize")
+} else {
+  print(knitr::kable(tab, caption = paste("Table 1:", cap),
+                     digits = 2, align = c("l", rep("r", 11))))
+  cat("\n\n*Note.* ", note, "\n", sep = "")
+}
+```
+
+```{r r-fs2}
+# zero-order correlation between two variables of d_fs, without leading zero
+r_fs2 <- function(x, y) {
+  sub("0\\.", ".", sprintf("%.2f", cor(d_fs[[x]], d_fs[[y]], use = "pairwise.complete.obs")))
+}
+```
+
+***Privacy concerns* capture how much participants worried about what could happen to their personal information when using the website.** They were measured with seven items based on @buchananDevelopmentMeasuresOnline2007.
+One example item was "When using the participation platform, I had concerns about my privacy". 
+One item was deleted due to poor psychometric properties.
+The mean was $m$ = `r facval_tab["Privacy concerns", "m"]`. This value is below the scale's midpoint of 4, showing that on average people were not strongly concerned about their privacy.
+
+***Gratifications* capture the overall benefits participants obtained from using the website.** They were measured with five items based on @sunLocationInformationDisclosure2015.
+One example item was "Using the participation platform has paid off for me". 
+The mean was $m$ = `r facval_tab["Gratifications general", "m"]`, which was above the scale's midpoint.
+This shows that on average people considered the website to be beneficial.
+**We also collected a scale measuring specific gratifications, which was not preregistered and is not analyzed here.**
+
+***Privacy deliberation* captures how actively participants compared the advantages and disadvantages of writing a comment.** It was measured with five self-designed items. 
+**The items were developed to capture the explicit weighing of advantages and disadvantages described by @omarzuDisclosureDecisionModel2000, because we are not aware of an established scale for this process.**
+One example item was "While using the participation platform I have weighed the advantages and disadvantages of writing a comment."
+The mean lay at the scale's neutral midpoint ($m$ = `r facval_tab["Privacy deliberation", "m"]`). 
+(For an interpretation, see below.)
+
+*Self-efficacy* was captured with six self-designed items, which measured whether participants felt that they had sufficient self-efficacy to write a comment on the website. 
+For example, "I felt technically competent enough to write a comment." 
+Two inverted items were deleted due to poor psychometric properties.
+People felt self-efficacious to use the website ($m$ = `r facval_tab["Self-efficacy", "m"]`).
+
+***Trust* captures the belief that the provider, the website, and the other users can be relied on.** Two types of trust were measured. *General trust* was operationalized based on @sollnerWhyDifferentTrust2016, addressing three targets (i.e., provider, website, and other users), measured with one item each. One example item was "The operators of the participation platform seemed trustworthy." *Specific trust* was operationalized for the same three targets with three sub-dimensions each (i.e., ability, benevolence/integrity, and reliability), measured with one item each. Example items were "The operators of the participation platform have done a good job" (ability), "The other users had good intentions" (benevolence/integrity), "The website worked well" (reliability). Participants placed a lot of trust in the website, the providers and the other users (trust general: $m$ = `r facval_tab["Trust general", "m"]`; trust specific: $m$ = `r facval_tab["Trust specific", "m"]`). **General and specific trust were very highly correlated ($r$ = .94), which indicates that participants hardly distinguished between the two. Because both scales address the same three targets (provider, website, and other users) and capture the same underlying evaluation, we did not include them in the same model. For the preregistered analyses, we used specific trust. To explain, we had preregistered a single trust measure and only later distinguished between general and specific trust; the specific scale, with nine of the twelve items, comes closest to what we had preregistered. For the exploratory analyses, we used general trust, which in hindsight is the better choice. It is more parsimonious (three instead of nine items), fits the data better (see [Table 1](#tab-cfa)), and overlaps less with gratifications ($r$ = `r r_fs2("Trust\ngeneral", "Gratifications\ngeneral")` instead of `r r_fs2("Trust\nspecific", "Gratifications\ngeneral")`). It was also slightly more strongly related to communication ($r$ = `r r_fs2("Trust\ngeneral", "Words (log)")` instead of `r r_fs2("Trust\nspecific", "Words (log)")`).**
+
+*Communication* was calculated by counting the number of words each participant wrote in a comment. Communication was zero-inflated and heavily skewed: While `r round(no_words_perc * 100, 0)` percent did not communicate at all, the maximum number of words communicated by a single user was `r d %$% words %>% max()` words. On average, participants wrote `r words_m %>% round(0)` words. 
+
+**To operationalize *self-disclosure*, we follow @omarzuDisclosureDecisionModel2000 and distinguish three dimensions: quantity, breadth, and depth. *Quantity* was measured as the number of words. *Breadth* captures how many of nine predefined topics participants addressed per comment on average (0--3, with 3 = three or more topics). *Depth* captures how many of three markers (i.e., personal experience, emotional expression, and political opinion) their comments contained on average (0--3). In addition, we coded the valence and controversiality of each comment. As explained above, the comments were coded by two research assistants and a large language model. Intercoder reliability was high (see [Table 2](#tab-icr)). Additional information regarding the codebook and the distributions of all dimensions can be found on the companion website.**
+
+`<a id="tab-icr"></a>`{=html}`\hypertarget{tab-icr}{}`{=latex}
+```{r}
+#| label: ICR
+#| echo: false
+#| results: asis
+
+icr <- readxl::read_excel("data/comments/icr4.xlsx") |>
+  dplyr::select(Variable, n_Categories, Agreement, Krippendorffs_Alpha, Cohens_Kappa) |>
+  dplyr::mutate(
+    n_Categories = as.integer(n_Categories),
+    dplyr::across(c(Agreement, Krippendorffs_Alpha, Cohens_Kappa), ~ round(.x, 2)),
+    Variable = dplyr::recode(Variable,
+      pers_exp = "Personal Experience",
+      emot_exp = "Emotional Expression",
+      pol_opin = "Political Opinion",
+      breadth  = "Breadth",
+      valence  = "Valence",
+      contr    = "Controversy")
+  ) |>
+  dplyr::rename(
+    Categories = n_Categories,
+    `K'dorff's $\\alpha$` = Krippendorffs_Alpha,
+    `Cohen's $\\kappa$` = Cohens_Kappa
+  )
+
+cap  <- "Intercoder Reliability"
+note <- "Categories = number of coding categories per variable. Agreement = proportion of identical codes. Cohen's kappa values of .40, .60, and .80 are commonly interpreted as moderate, substantial, and almost perfect agreement, respectively [@landisMeasurementObserverAgreement1977]."
+
+note_pdf <- sub("\\[@landisMeasurementObserverAgreement1977\\]", "(Landis \\\\& Koch, 1977)", note)
+
+if (knitr::is_latex_output()) {
+  apa_table(icr, caption = cap, note = note_pdf,
+            align = c("l", rep("r", 4)), escape = FALSE, linesep = "")
+} else {
+  print(knitr::kable(icr, caption = paste("Table 2:", cap),
+                     digits = 2, align = c("l", rep("r", 4)), escape = FALSE))
+  cat("\n\n*Note.* ", note, "\n", sep = "")
+}
+```
+
+# Results
+
+**In this section, we first report the bivariate relations of all variables. We then present the preregistered analyses, in which we tested all hypotheses using structural equation modeling. Finally, we report the exploratory analyses in two parts. We first reanalyze the privacy calculus and the popularity cues using Bayesian hurdle models. We then take a closer look at the different dimensions of self-disclosure.**
+
+```{r helpers}
+# estimate / LL / UL from the combined results table (tab_slopes, created in 05e)
+est <- function(outcome, pred, col = "Estimate", digits = 2) {
+  tab_slopes %>% 
+    filter(Outcome == outcome, Predictor == pred) %>% 
+    pull(col) %>% 
+    round(digits)
+}
+
+# "95% CI [LL, UL]"
+hdi <- function(outcome, pred, digits = 2) {
+  paste0(
+    "95% CI [", est(outcome, pred, "LL", digits), 
+    ", ", est(outcome, pred, "UL", digits), "]"
+  )
+}
+
+# "_b_ = -0.13, 95% CI [-0.25, -0.02]"
+report <- function(outcome, pred, digits = 2) {
+  paste0("_b_ = ", est(outcome, pred, "Estimate", digits), ", ", hdi(outcome, pred, digits))
+}
+
+# zero-order correlation between two variables of d_fs
+r_fs <- function(x, y) {
+  cor(d_fs[[x]], d_fs[[y]], use = "pairwise.complete.obs") %>% round(2)
+}
+
+# manipulation check: share of participants who clicked at least one popularity cue
+mc <- d %>%
+  group_by(version) %>%
+  summarise(pct = round(mean(reactions > 0, na.rm = TRUE) * 100), .groups = "drop")
+mc_pct <- function(g) mc$pct[mc$version == g]
+
+# results per dimension, e.g., "OR = 0.75, 95% CI [0.63, 0.90]" or "_b_ = -0.10, 95% CI [-0.24, 0.03]"
+dim_res <- function(outcome, pred) {
+  x <- results_dim[results_dim$Outcome == outcome & results_dim$Predictor == pred, ]
+  paste0(
+    if (outcome == "commented") "OR = " else "_b_ = ", sprintf("%.2f", x$Estimate),
+    ", 95% CI [", sprintf("%.2f", x$LL), ", ", sprintf("%.2f", x$UL), "]"
+  )
+}
+
+# content of the comments (created in 05f)
+results_content <- read.csv("data/results/results_content.csv")
+content_res <- function(outcome, pred) {
+  x <- results_content[results_content$Outcome == outcome & results_content$Predictor == pred, ]
+  paste0(
+    "OR = ", sprintf("%.2f", x$Estimate), 
+    ", 95% CI [", sprintf("%.2f", x$LL), ", ", sprintf("%.2f", x$UL), "]"
+  )
+}
+# share of controversial comments per website (participants included in the analyses)
+content_pct <- function(website) {
+  x <- read.csv("data/comments/final/comments_classified_final.csv")
+  x <- merge(x[c("id", "contr")], d[!is.na(d$male), c("id", "version")], by = "id")
+  round(mean(x$contr[x$version == website]) * 100)
+}
+
+# average number of words for five equally large groups, from lowest to highest self-efficacy
+words_quint <- tapply(d$words, dplyr::ntile(d$self_eff_z, 5), mean) %>% round(0)
+
+# moderation by popularity cues (created in 05e)
+results_mod <- read.csv("data/results/results_moderation.csv")
+mod_res <- function(pred, effect, digits = 0, prefix = "_b_ = ") {
+  x <- results_mod[results_mod$Predictor == pred & results_mod$Effect == effect, ]
+  y <- formatC(c(x$Estimate, x$LL, x$UL), format = "f", digits = digits)
+  paste0(prefix, y[1], ", 95% CI [", y[2], ", ", y[3], "]")
+}
+mod_est <- function(pred, effect) {
+  round(results_mod$Estimate[results_mod$Predictor == pred & results_mod$Effect == effect])
+}
+
+# correlations of the three dimensions among participants with coded comments
+ids_coded <- read.csv("data/comments/final/comments_classified_final.csv")$id
+d_dim <- d[d$id %in% ids_coded, ]
+r_dim <- function(x, y) sub("0\\.", ".", sprintf("%.2f", cor(d_dim[[x]], d_dim[[y]])))
+
+# preregistered SEM (fit_prereg, created in 05d)
+# predictors are selected by name; one-sided p-values depend on the predicted direction
+num <- function(x, digits = 2) formatC(x, format = "f", digits = digits)
+num0 <- function(x, digits = 2) sub("0\\.", ".", num(x, digits))   # no leading zero
+sem_coef <- function(predictor, predicted = c("none", "positive", "negative")) {
+  predicted <- match.arg(predicted)
+  x <- lavaan::parameterEstimates(fit_prereg, standardized = TRUE)
+  x <- x[x$lhs == "words_log" & x$op == "~" & x$rhs == predictor, ]
+  p <- switch(
+    predicted,
+    none     = x$pvalue,
+    positive = pnorm(x$z, lower.tail = FALSE),
+    negative = pnorm(x$z)
+  )
+  paste0(
+    "$\\beta$ = ", num0(x$std.all), ", _b_ = ", num(x$est), 
+    ", 95% CI [", num(x$ci.lower), ", ", num(x$ci.upper), "], _z_ = ", num(x$z), 
+    ", _p_ ", if (p < .001) "< .001" else paste("=", num0(p, 3)),
+    if (predicted == "none") ", two-sided" else ", one-sided"
+  )
+}
+sem_fit <- function() {
+  x <- lavaan::fitMeasures(
+    fit_prereg, 
+    c("chisq.scaled", "df", "pvalue.scaled", "cfi.scaled", "rmsea.scaled", 
+      "rmsea.ci.lower.scaled", "rmsea.ci.upper.scaled", "srmr")
+  )
+  paste0(
+    "$\\chi^2$(", x[["df"]], ") = ", num(x[["chisq.scaled"]]), 
+    ", _p_ ", if (x[["pvalue.scaled"]] < .001) "< .001" else paste("=", num0(x[["pvalue.scaled"]], 3)),
+    ", CFI = ", num0(x[["cfi.scaled"]]), ", RMSEA = ", num0(x[["rmsea.scaled"]]), 
+    ", 90% CI [", num0(x[["rmsea.ci.lower.scaled"]]), ", ", num0(x[["rmsea.ci.upper.scaled"]]), 
+    "], SRMR = ", num0(x[["srmr"]])
+  )
+}
+```
+
+## Descriptive Analyses
+
+```{r PriDel}
+# calc participants who actively deliberated
+pridel_active <- select(d, starts_with("PD01")) %>% 
+  as.data.frame %>% 
+  mutate(m = apply(., 1, mean, na.rm = T) %>% round(0)) %>% 
+  select(m) %$% 
+  nrow(filter(., m > 4)) / n_final * 100
+```
+
+We first plotted the bivariate relations of all variables (see @fig-corrplot). All variables of the privacy calculus showed the expected relations with communication. **For example, people who were more concerned about their privacy communicated less ($r$ = `r r_fs("Privacy\nconcerns", "Words (log)")`). The overall index of self-disclosure was strongly related to communication ($r$ = `r r_fs("Words (log)", "Self-\ndisclosure")`). This is not surprising, as the index includes the number of words and as participants who did not comment have a value of zero on both. Among participants who commented, the three dimensions of self-disclosure were clearly related, but not identical: People who wrote more also addressed more topics ($r$ = `r r_dim("words_log", "breadth_mean")`) and disclosed more deeply ($r$ = `r r_dim("words_log", "depth_mean")`). Breadth and depth were related as well ($r$ = `r r_dim("breadth_mean", "depth_mean")`).** The mean of privacy deliberation was $m$ = `r des_pridel$m %>% round(2)`. Altogether, `r pridel_active %>% round(0)`% of participants reported having actively deliberated about their privacy.
+
+```{r}
+#| label: fig-corrplot
+#| echo: false
+#| warning: false
+#| out-width: "90%"
+#| fig-align: center
+#| fig-pos: "!h"
+#| fig-cap: "Above diagonal: zero-order correlation matrix; diagonal: density plots for each variable; below diagonal: bivariate scatter plots for zero-order correlations. Solid regression lines represent linear regressions, dotted regression lines represent quadratic regressions. Calculated with the model-predicted values for each variable (baseline model). Self-disclosure is the overall index of quantity, breadth, and depth; participants who did not comment have a value of zero. Trust refers to general trust, which was also used in the exploratory analyses."
+
+knitr::include_graphics("figures/results/cor_plot.png")
+```
+
+**Among the privacy calculus variables, the bivariate results showed three large correlations: trust and gratifications ($r$ = `r r_fs("Trust\ngeneral", "Gratifications\ngeneral")`), privacy concerns and privacy deliberation ($r$ = `r r_fs("Privacy\nconcerns", "Privacy\ndeliberation")`), and trust and self-efficacy ($r$ = `r r_fs("Trust\ngeneral", "Self-\nefficacy")`).**
+
+**Before testing the effects of the popularity cues, we checked whether participants noticed and used them. We analyzed the reactions logged by the platform: In the like condition, `r mc_pct("Like")`% of participants clicked at least one reaction, and in the like and dislike condition, `r mc_pct("Like & dislike")`% did. Participants in the control condition could not react.**
+
+## Preregistered Analyses
+
+### Privacy Calculus
+
+First, as preregistered, we ran a structural equation model with all privacy calculus variables as simultaneous predictors of communication. The model fit the data okay (`r sem_fit()`). With regard to H1, privacy concerns did not significantly predict communication (`r sem_coef("pri_con", "negative")`). Regarding H2, gratifications did not predict communication either (`r sem_coef("grats_gen", "positive")`). RQ1 similarly revealed that privacy deliberation was not significantly related to communication (`r sem_coef("pri_delib")`). Regarding H3, however, we found that self-efficacy predicted communication substantially: Participants who felt more self-efficacious communicated more (`r sem_coef("self_eff", "positive")`). Concerning H4, trust was not associated with communication (`r sem_coef("trust_spec", "positive")`). In other words, H3 was supported, whereas H1, H2, and H4 were not.
+
+<!-- values from the second structural equation model in 05d_preregistered.qmd (Effects of Popularity Cues, SEM) -->
+**That said, the result for privacy deliberation depended on the model. When we also included the popularity cues (see below), people who deliberated more about their privacy communicated significantly less ($\beta$ = -.12, _b_ = -0.19, 95% CI [-0.36, -0.02], _z_ = -2.20, _p_ = .028, two-sided). The other results remained the same.**
+
+### Popularity Cues
+
+Next, we analyzed the effects of the popularity cues. We expected, for example, that a website with like buttons would lead to more communication, more gratifications, more privacy deliberation, and fewer privacy concerns. The results showed that the popularity cues did not significantly affect communication or any of the privacy calculus variables. Hence, none of the hypotheses H5a to H7b was supported. For an illustration, see @fig-popularity. Additional information regarding the results of all contrasts can be found on the companion website.
+
+```{r}
+#| label: fig-popularity
+#| echo: false
+#| warning: false
+#| out-width: "90%"
+#| fig-align: center
+#| fig-pos: "!h"
+#| fig-cap: "Preregistered analyses. Distributions and means with 83% confidence intervals of the model-predicted values for each variable, separated for the three websites. If two intervals do not overlap, the means differ significantly. Control: Website without buttons. Like: Website with like buttons. Like & dislike: Website with like and dislike buttons."
+
+knitr::include_graphics("figures/results/distributions_prereg.png")
+```
+
+## Exploratory Analyses
+
+**In a next step, we updated our analyses. These analyses were not preregistered. To explain, there were two reasons: First, communication was not normally distributed, as most participants did not write a comment. We hence used Bayesian hurdle models, which combine whether and how much participants communicated. Second, the privacy calculus variables were closely related, both theoretically and empirically. Including all of them in one model shows how, for example, trust relates to communication if gratifications, concerns, deliberation, and self-efficacy are held constant. But if people lose trust in a provider, they will likely also experience more concerns and fewer benefits. We hence estimated one model per predictor, controlling only for potential confounders (i.e., age, gender, and education) but not for potential mediators [@rohrerThinkingClearlyCorrelations2018]. As explained in the Measures section, we used general trust. Importantly, these models answer a different question than the preregistered model: They show how each variable is related to communication overall, and not over and above all other variables.**
+
+### Reanalyzing the Privacy Calculus and Popularity Cues
+
+#### Privacy Calculus
+
+**The exploratory analyses showed different results. When each predictor was analyzed separately, the results were in line with H1, H2, H3, and H4. Participants who were more concerned about their privacy communicated less: With each one-SD increase in privacy concerns, participants wrote on average `r est("words", "Privacy concerns", digits = 0) %>% abs()` fewer words (`r hdi("words", "Privacy concerns", digits = 0)`). Participants who expected more gratifications from participation communicated more: With each one-SD increase in expected gratifications, they wrote on average `r est("words", "Expected gratifications", digits = 0)` more words (`r hdi("words", "Expected gratifications", digits = 0)`). Participants who felt more self-efficacious communicated much more: With each one-SD increase in self-efficacy, they wrote on average `r est("words", "Self-efficacy", digits = 0)` more words (`r hdi("words", "Self-efficacy", digits = 0)`). Because the model assumes multiplicative effects, the predicted relation is curved: At the lowest level of self-efficacy, an increase of one SD was associated with only `r effects_wrds_selfeff_12 %>% round(0) %>% as.integer() %>% english()` more words, whereas ending at the highest level, the same increase was associated with `r effects_wrds_selfeff_67 %>% round(0) %>% as.integer()` more words. The raw data showed a similar pattern: Among the fifth of participants with the lowest self-efficacy, the average number of words was `r words_quint[1]`; among the fifth with the highest, it was `r words_quint[5]`.**
+
+```{r}
+#| label: fig-slopes
+#| echo: false
+#| warning: false
+#| out-width: "90%"
+#| fig-align: center
+#| fig-pos: "!h"
+#| fig-cap: "Bayesian hurdle models for communication (number of words). Plotted are the predicted values across the range of each predictor (privacy calculus variables standardized). Curves show 95% credible intervals. For the three websites, we show 83% credible intervals: If two of them do not overlap, the 95% interval of their difference roughly excludes zero."
+
+knitr::include_graphics("figures/results/effects.png")
+```
+
+**Participants who placed more trust in the website, the provider, and the other users also communicated more: With each one-SD increase in trust, they wrote on average `r est("words", "Trust", digits = 0)` more words (`r hdi("words", "Trust", digits = 0)`).** The first research question asked how privacy deliberation would be related to communication. The results revealed a negative relation: The more people deliberated about their privacy, the less they communicated. **With each one-SD increase in privacy deliberation, participants wrote on average `r est("words", "Privacy deliberation", digits = 0) %>% abs()` fewer words (`r hdi("words", "Privacy deliberation", digits = 0)`).**
+
+#### Popularity Cues
+
+**We then reanalyzed the effects of the popularity cues on communication. Compared to the control condition without popularity cues, participants tended to write fewer words if like buttons were present, but the interval narrowly included zero (`r report("words", "Like vs. control", digits = 0)`).** However, implementing both like and dislike buttons affected communication. Contrary to what we expected, implementing both popularity cues *decreased* communication. **If both popularity cues were present, participants wrote on average `r est("words", "Like & dislike vs. control", digits = 0) %>% abs()` fewer words (`r hdi("words", "Like & dislike vs. control", digits = 0)`).** The introduction of both cues hence led to a `r effect_lkdlk_prcnt %>% as.integer()`% decline in the number of words that were written.
+
+Finally, we tested if the effect of the popularity cues on communication was potentially mediated by the privacy calculus variables. Results showed that this was not the case. The popularity cues only affected behavior but not the predictors of the privacy calculus model. The results suggest that the effect was either direct or mediated by other variables not included here [@coenenIndirectEffectOmitted2022]. Additional information regarding these analyses can be found on the companion website.
+
+#### Moderation
+
+**We also explored whether the popularity cues changed how strongly the privacy calculus variables were related to communication. For three of the ten differences we tested, this was the case. All three concerned the website with like buttons. First, self-efficacy was less strongly related to communication: With each one-SD increase in self-efficacy, participants wrote `r mod_est("Self-efficacy", "Slope: Control")` more words in the control condition, but only `r mod_est("Self-efficacy", "Slope: Like")` more words with like buttons (difference: `r mod_res("Self-efficacy", "Difference: Like vs. control")`). Still, participants with more self-efficacy communicated more on all three websites. Second and third, the relations of trust (difference: `r mod_res("Trust", "Difference: Like vs. control")`) and privacy deliberation (difference: `r mod_res("Privacy deliberation", "Difference: Like vs. control")`) were weaker as well.**
+
+**That said, participants also tended to write fewer words overall if like buttons were present, which makes differences in words smaller. In addition, in frequentist robustness checks, only the interaction with self-efficacy was significant. Because we did not correct for multiple testing, these results should be interpreted with caution. Additional information regarding all interactions and the robustness checks can be found on the companion website.**
+
+**For an overview of all effects on communication, see [Table 3](#tab-results).**
+
+`<a id="tab-results"></a>`{=html}`\hypertarget{tab-results}{}`{=latex}
+```{r}
+#| label: results-all
+#| echo: false
+#| results: asis
+
+cap  <- "Exploratory Analyses: Average Marginal Effects of the Privacy Calculus Variables (Standardized) and the Popularity Cues on Communication (Number of Words)"
+note <- "CI = credible interval; LL = lower limit of the 95\\% CI; UL = upper limit. Effects whose interval excludes zero are printed in bold."
+cn   <- c("Predictor", "Estimate", "LL", "UL")
+
+# printed in bold = 95% CI excludes zero
+tab3 <- as.data.frame(tab_slopes_wide)[1:4]
+sig_comm <- (sign(tab3[[3]]) == sign(tab3[[4]])) %in% TRUE
+tab3[2:4] <- lapply(tab3[2:4], formatC, format = "f", digits = 0, big.mark = ",")
+
+if (knitr::is_latex_output()) {
+  bold_tex <- function(x, sig) ifelse(sig, paste0("\\textbf{", x, "}"), x)
+  tab3[2:4] <- lapply(tab3[2:4], bold_tex, sig = sig_comm)
+  tab3[[1]] <- gsub("&", "\\\\&", tab3[[1]])
+  apa_table(
+    tab3,
+    col.names = cn,
+    stub_indents = list("Experimental conditions" = 1:3, "Privacy calculus" = 4:8),
+    font_size = "footnotesize",
+    caption = cap,
+    note = note,
+    escape = FALSE
+  )
+} else {
+  print(
+    knitr::kable(tab3, col.names = cn, format = "html",
+                 caption = paste("Table 3:", cap),
+                 align = c("l", rep("r", 3))) |>
+      kableExtra::column_spec(2:4, bold = sig_comm) |>
+      kableExtra::pack_rows("Experimental conditions", 1, 3) |>
+      kableExtra::pack_rows("Privacy calculus", 4, 8)
+  )
+  cat("\n\n*Note.* ", note, "\n", sep = "")
+}
+```
+
+### Exploring the Dimensions of Self-Disclosure
+
+**The second research question asked whether the results differ across the three dimensions of self-disclosure. We hence took a closer look at communication and distinguished whether participants commented, how much they wrote, how many topics they addressed, and how deeply they disclosed. For an overview of all results, see [Table 4](#tab-dimensions) and @fig-twosteps.**
+
+#### Whether Participants Commented
+
+**We first analyzed *whether* participants commented, that is, the first part of the hurdle models. All privacy calculus variables were related to this decision. Participants were less likely to comment if they were more concerned (`r dim_res("commented", "Privacy concerns")`) and if they deliberated more about their privacy (`r dim_res("commented", "Privacy deliberation")`). They were more likely to comment if they experienced more gratifications (`r dim_res("commented", "Gratifications")`), trust (`r dim_res("commented", "Trust")`), and self-efficacy (`r dim_res("commented", "Self-efficacy")`). For the popularity cues, all intervals included one. We hence did not find that like or dislike buttons changed whether participants commented.**
+
+#### How Participants Disclosed
+
+**We then analyzed *how* participants disclosed, looking only at those who commented. Here, the results were different. For privacy concerns, gratifications, and trust, the intervals included zero for all three dimensions. (In the hurdle model, which uses the raw number of words, gratifications and trust were related to writing more. This difference suggests that the relation depends on a few very active participants.) Privacy deliberation was related to less quantity (`r dim_res("quantity", "Privacy deliberation")`) and less depth (`r dim_res("depth", "Privacy deliberation")`), whereas the interval for breadth included zero (`r dim_res("breadth", "Privacy deliberation")`). Self-efficacy was the only variable related to all three dimensions: Participants who felt more self-efficacious wrote more (`r dim_res("quantity", "Self-efficacy")`), addressed more topics (`r dim_res("breadth", "Self-efficacy")`), and disclosed more deeply (`r dim_res("depth", "Self-efficacy")`).**
+
+```{r}
+#| label: fig-twosteps
+#| echo: false
+#| warning: false
+#| out-width: "100%"
+#| fig-align: center
+#| fig-pos: "!h"
+#| fig-cap: "Exploratory analyses. Top: predicted probability of commenting (all participants). Bottom: predicted number of words among participants who commented (back-transformed from the log scale). The x axes cover the observed range of each variable. Shaded areas are 95% credible intervals. The curves follow from the logistic and the logarithmic scale."
+
+knitr::include_graphics("figures/results/two_steps.png")
+```
+
+**For the popularity cues, the intervals again included zero for quantity, breadth, and depth. In sum, the privacy calculus variables mainly explained whether people communicated, and less so how they did so.**
+
+**Finally, we explored whether the content of the comments differed. If comments can be evaluated by others, people might avoid controversial or negative statements. Descriptively, `r content_pct("Control")`% of all comments were controversial in the control condition, compared to `r content_pct("Like")`% with like buttons and `r content_pct("Like & dislike")`% with like and dislike buttons. However, the intervals included one, both for controversial comments (like vs. control: `r content_res("controversial", "Like vs. control")`; like and dislike vs. control: `r content_res("controversial", "Like & dislike vs. control")`) and for negative comments (`r content_res("negative", "Like vs. control")`; `r content_res("negative", "Like & dislike vs. control")`). Among the privacy calculus variables, there were two relations: Participants who were more concerned about their privacy were somewhat more likely to write controversial comments (`r content_res("controversial", "Privacy concerns")`), although the interval only just excluded one, and participants with more self-efficacy were more likely to write negative comments (`r content_res("negative", "Self-efficacy")`). Because we ran several tests, these results should be interpreted with caution.**
+
+`<a id="tab-dimensions"></a>`{=html}`\hypertarget{tab-dimensions}{}`{=latex}
+```{r}
+#| label: results-dimensions
+#| echo: false
+#| results: asis
+
+cap  <- "Exploratory Analyses: Whether Participants Commented, and the Quantity, Breadth, and Depth of Their Self-Disclosure"
+note <- paste0("OR = odds ratio (1 = no relation); values in brackets are 95\\% credible intervals. Quantity, breadth, and depth are expressed in standard deviations and analyzed only for participants who commented ($n$ = ", n_coded, "). Privacy calculus variables are standardized. Results whose interval excludes zero (OR: one) are printed in bold.")
+
+# same order of predictors as in Table 3
+tab4 <- results_dim |>
+  dplyr::mutate(
+    Predictor = dplyr::recode(Predictor, "Gratifications" = "Expected gratifications"),
+    null = ifelse(Outcome == "commented", 1, 0),
+    sig  = LL > null | UL < null,
+    cell = sprintf("%.2f [%.2f, %.2f]", Estimate, LL, UL),
+    cell = dplyr::case_when(
+      !sig ~ cell,
+      knitr::is_latex_output() ~ paste0("\\textbf{", cell, "}"),
+      TRUE ~ paste0("<b>", cell, "</b>")
+    )
+  ) |>
+  dplyr::select(Predictor, Outcome, cell) |>
+  tidyr::pivot_wider(names_from = Outcome, values_from = cell) |>
+  as.data.frame()
+tab4 <- tab4[match(as.character(tab_slopes_wide$Predictor), tab4$Predictor), ]
+rownames(tab4) <- NULL
+cn <- c("Predictor", "Commented (OR)", "Quantity", "Breadth", "Depth")
+
+if (knitr::is_latex_output()) {
+  tab4[[1]] <- gsub("&", "\\\\&", tab4[[1]])
+  apa_table(
+    tab4,
+    col.names = cn,
+    stub_indents = list("Experimental conditions" = 1:3, "Privacy calculus" = 4:8),
+    align = c("l", rep("r", 4)),
+    font_size = "scriptsize",
+    caption = cap,
+    note = note,
+    escape = FALSE
+  )
+} else {
+  print(
+    knitr::kable(tab4, col.names = cn, format = "html", escape = FALSE,
+                 caption = paste("Table 4:", cap),
+                 align = c("l", rep("r", 4))) |>
+      kableExtra::pack_rows("Experimental conditions", 1, 3) |>
+      kableExtra::pack_rows("Privacy calculus", 4, 8)
+  )
+  cat("\n\n*Note.* ", note, "\n", sep = "")
+}
+```
+
+# Discussion
+
+This study analyzed three questions: Can the privacy calculus be replicated with behavioral data in an authentic setting? Should the privacy calculus model be extended theoretically? Do like and dislike buttons affect online communication and the privacy calculus? To this end, a preregistered field experiment was conducted, which lasted one week. **The privacy calculus model was extended: The weighing process was measured explicitly with a new measure of privacy deliberation, and trust and self-efficacy were included as predictors.**
+
+**In the preregistered analyses, only self-efficacy emerged as a consistent predictor of online communication. Privacy concerns, gratifications, and trust were not significantly related to communication, privacy deliberation was significant in only one of two models, and the popularity cues did not have significant effects. That said, the preregistered analyses were not ideal. First, more than half of all participants did not write a comment. Communication was hence zero-inflated, which requires a different type of analysis. Second, the predictors were closely related. Collinearity is not a problem in itself, but it determines which question we answer [@vanhoveCollinearityIsnDisease2021]: The preregistered model shows whether, for example, trust explains communication over and above gratifications, concerns, deliberation, and self-efficacy. It does not show whether people who have more trust communicate more.**
+
+**To address these issues, we adapted our analyses and conducted exploratory Bayesian hurdle models, analyzing each predictor separately (see section Data Analysis).** This updated approach changed the results. People who were more concerned about their privacy wrote fewer words. To illustrate, people who reported being very much concerned posted only `r wrds_pricon_7` words on average, whereas people who reported being not concerned posted `r wrds_pricon_1` words. People who experienced privacy concerns hence differed strongly in their communication behavior from people who were unconcerned. Participants who received more gratifications wrote substantially more words. **The effect was even slightly larger. For each one-SD increase in gratifications, participants wrote `r est("words", "Expected gratifications", digits = 0)` words more.** Attaining benefits online is hence a strong predictor of online communication. **Together, the exploratory results are in line with the privacy calculus, and they speak against the privacy paradox [@baruhOnlinePrivacyConcerns2017].** Communication online does not seem to be overly illogical. To a large extent, it is aligned with respondents' concerns and benefits. **That said, the separate models show how each variable relates to communication overall. They might hence overestimate the specific role of privacy concerns.**
+
+Results showed that trust and self-efficacy were important drivers of online communication. Participants who placed more trust in the website, the providers, and the other community members communicated more actively. Interestingly, self-efficacy was the strongest of all predictors. **It was also the only predictor that was related to communication in all preregistered and exploratory analyses.** Participants who felt more self-efficacious disclosed much more than others. To illustrate, if people reported no self-efficacy, they wrote only `r wrds_selfeff_1` word on average. However, when they reported high levels of self-efficacy, they wrote `r wrds_selfeff_7` words. This finding further supports the underlying premise of bounded rationality [@simonBoundedRationality1990]. Although more rational aspects such as costs and benefits influence behavior, behavior is also determined by more socio-psychological variables such as trust and self-efficacy. The findings are therefore closely aligned with existing theory. For example, the technology acceptance model states that online behavior is most strongly determined by usefulness and ease of use [@venkateshUserAcceptanceInformation2003]---two variables closely related to gratifications and self-efficacy.
+
+**Does the privacy calculus also explain how people disclose? Looking at the three dimensions of self-disclosure revealed an interesting pattern. Whether people commented was related to all privacy calculus variables. But once people had decided to comment, concerns, gratifications, and trust explained little of how much they wrote, how many topics they addressed, or how deeply they disclosed. In other words, the privacy calculus seems to matter most when people decide whether to speak up at all. If people are concerned, they stay silent---but if they do participate, they do not necessarily hold back. This fits the notion that refraining from communication is a central means to regulate privacy [@dienlinPrivacyProcessModel2014].**
+
+**There were two exceptions. People who deliberated more about their privacy also wrote less and disclosed less deeply. Actively weighing the pros and cons might hence affect not only whether, but also how people communicate. And people who felt more self-efficacious wrote more, addressed more topics, and disclosed more deeply. Feeling able to communicate hence seems to matter at every step.**
+
+The privacy calculus was criticized for not explicitly analyzing the process of weighing pros and cons before disclosing [@knijnenburgDeathPrivacyCalculus2017]. **In this study, we thus measured the privacy deliberation process explicitly, using a newly developed scale.** The results showed that only one third of all participants agreed to have actively weighed the benefits and risks before communicating on the platform. This figure seems comparatively low. Even in new online contexts, the majority of users does not actively deliberate about their online communication, suggesting that online use is to a large extent implicit [@acquistiSecretsLikesDrive2020].
+
+Interestingly, and perhaps also somewhat surprisingly, privacy deliberation and privacy concerns were strongly correlated ($r$ = .61). If we are concerned, we also think and deliberate more actively about our privacy. And if we are not concerned, we do not deliberate. This finding can be aligned with decision theory [@elsbachEffectsMoodIndividuals1999]: When being concerned, we are in a negative state; and when in a negative state, we judge more critically. At this point, it is still unknown if thinking about privacy increases concerns or, conversely, if growing more concerned about privacy makes us deliberate more carefully. 
+
+**In the exploratory analyses, implementing both like and dislike buttons decreased communication. In the preregistered analyses, in contrast, the effect was not significant.** This was an unexpected and interesting finding. **We had expected the opposite: Because of the positivity bias of social media, the benefits of popularity cues should have outweighed their risks. Our results do not support this expectation. One reason might be the context. The positivity bias refers to social media, where people often share positive personal experiences. Our participants discussed a controversial political topic with people they did not know. Disagreement is more likely here, and dislikes are a more realistic threat.** The finding suggests that negative feedback, or perhaps even only risks of negative feedback, can stifle communication. The effect was strong: Implementing both like and dislike cues led to a `r effect_lkdlk_prcnt %>% as.integer()`% decrease in the number of written words. When compared to the privacy calculus variables, we see that the effect is of similar size: Growing a bit more concerned or receiving fewer gratifications has a comparable impact on behavior. This finding is aligned with studies reporting strong effects of popularity cues on behavior [@muchnikSocialInfluenceBias2013]. **At the same time, the effect should be interpreted with caution. It was not preregistered, and the difference between the website with both buttons and the website with only like buttons was small and uncertain. We hence cannot conclude that it was the dislike button that reduced communication.**
+
+The negative effects of dislike buttons might help explain why almost all existing successful social network sites have chosen to omit negative popularity cues. At the time of writing, only a handful of websites have (partially) implemented dislike buttons (e.g., YouTube, Stack Exchange, or Reddit). Despite the positivity bias of social media [@schreursExposurePositivityBias2022], chances of receiving negative feedback and communication are real, as can be seen in moral outrages or "shit-storms". Explicit negative popularity cues are low-threshold paralinguistic affordances [@carrPredictingThresholdPerceived2018]. They likely prime or trigger negative experiences or expectations, thereby stifling communication. Interestingly, however, they did not affect the privacy calculus variables, and no indirect effect was found. Hence, the effect is either transmitted via variables not included here [@coenenIndirectEffectOmitted2022], or perhaps subconscious and direct.
+
+Websites only including like buttons had no effect on the number of communicated words. If anything, there was an unexpected (but uncertain) trend toward reduced communication. Although one might expect that like buttons, being positive feedback cues, increase communication, it is also plausible that they can decrease communication. Not receiving any likes can be perceived as ostracizing [@schneiderSocialMediaOstracism2017]. In the context of this study, participants discussed a political topic. Here, not receiving likes might be even more threatening and intimidating than on regular social media, where it is more common to discuss everyday and low-threshold topics. Although like buttons are commonplace in social media, the findings suggest that in specific contexts they inhibit communication.
+
+**Did the popularity cues also affect how people disclosed? We did not find clear effects on the quantity, breadth, or depth of what participants disclosed. If anything, participants on the websites with popularity cues tended to write somewhat less, whereas breadth and depth hardly differed. Similarly, comments on these websites tended to be less controversial. This would fit the idea that people adapt what they write if others can evaluate it. That said, these estimates were uncertain, and we cannot rule out small effects. In addition, the popularity cues changed only some of the relations between the privacy calculus variables and communication. Most clearly, self-efficacy mattered less when like buttons were present. There were also signs that trust and privacy deliberation mattered less, but these results were not robust. The privacy calculus hence seems to depend only partly on the affordances we analyzed. Future research should test this in larger samples.**
+
+## Comparison With Prior Research
+
+**How do our findings compare with prior research? Regarding privacy concerns, our results are mostly consistent. The bivariate relation between concerns and communication was negative and small ($r$ = `r r_fs("Privacy\nconcerns", "Words (log)")`). Negative relations were also found in a meta-analysis of 166 studies [@baruhOnlinePrivacyConcerns2017] and in a longitudinal study from Germany [@dienlinLongitudinalAnalysisPrivacy2021]. That said, in our preregistered model concerns were not significant, and this also fits the literature. In a recent replication, the negative relation of concerns was not replicated consistently [@masurPrivacyCalculusPrivacy2026], and a specification curve analysis showed that the relation depends on the covariates that are included and on how concerns are measured [@masurUnderstandingEffectsConceptual2023]. Privacy concerns hence seem to matter, but the relation is small and not robust across all models.**
+
+**Regarding gratifications, our results differ in size. In prior research, benefits were often a much stronger predictor of self-disclosure than concerns [@dienlinExtendedPrivacyCalculus2016]. In our study, both were of similar and rather small size (gratifications: $r$ = `r r_fs("Gratifications\ngeneral", "Words (log)")`). One reason might be the measurement. If both benefits and disclosure are self-reported, their relation is likely overestimated. We analyzed what people actually wrote. Regarding trust, our exploratory results are consistent with prior research: People with more trust communicated more. Similarly, in a meta-analysis of 79 studies people with more trust disclosed more about themselves [@dombrowskiTakingStockSocial2026], and in a representative Dutch sample they were more willing to do so [@bolUnderstandingEffectsPersonalization2018]. Regarding self-efficacy, our findings add an important nuance. Whereas privacy self-efficacy was not related to self-disclosure in prior research [@dienlinExtendedPrivacyCalculus2016], communication self-efficacy was the strongest predictor in our study. What matters most for communicating seems to be whether people feel able to communicate, and not only whether they feel able to protect their privacy.**
+
+**Regarding popularity cues, prior findings are mixed. In a large field experiment, positive ratings led to more positive ratings [@muchnikSocialInfluenceBias2013]. In an analysis of four news communities, authors who received negative feedback subsequently wrote more, and not less [@chengHowCommunityFeedback2014]. In our study, in contrast, people wrote less if both cues were present. To explain, these studies analyzed how people react to feedback that was *given*. We compared websites on which feedback was *possible*, and most participants did not click any reactions. The mere possibility of being evaluated might hence have different effects than the evaluation itself.**
+
+## Implications
+
+**Our findings have several theoretical implications. First, the privacy calculus seems to be a model of whether people communicate, and less so of how they communicate. Future research should hence distinguish these two steps, both theoretically and statistically. Second, the privacy calculus presupposes that people feel able to act on their decision. Self-efficacy was the most consistent predictor in our study, and we therefore suggest including it in future models. Third, the calculus does not need to be conscious. Most participants did not report having actively weighed benefits and risks, but communication was still aligned with their concerns and gratifications. The privacy calculus might hence better be understood as a description of how people behave on average, and not as a literal description of how they decide. Fourth, popularity cues did not change the privacy calculus variables themselves. Affordances might therefore work alongside the calculus, and not only through it.**
+
+**There are also practical implications. That said, because the privacy calculus variables were not manipulated, the following suggestions should be tested before they are implemented. First, providers who want more people to participate could make it as easy as possible to write a comment, for example by means of clear instructions or low-threshold questions. Feeling able to participate mattered most. Second, transparent data practices and options to participate under a pseudonym could address privacy concerns and build trust. This is especially relevant for political discussions. If people with more privacy concerns stay silent, their perspectives will be missing. Third, providers should not assume that popularity cues foster participation. On our websites, neither like buttons nor the combination of like and dislike buttons increased communication, and the latter potentially even reduced it. Especially when political topics are discussed, it might be better to test popularity cues first, or to do without them.**
+
+## Limitations
+
+The main implications and results discussed above rest on analyses not registered a priori. Such analyses are part of the research process, compatible with preregistration, and important for scientific progress. The updated analyses represent and document a learning process, which arguably led to an improved analysis. However, the results should still be considered somewhat preliminary, to be confirmed in subsequent studies.
+
+Whereas the effects of the popularity cues on all variables can be interpreted from a causal perspective (but see below), more caution is needed regarding the effects of the privacy calculus variables on communication. Although the effects were controlled for age, gender, and education, other variables not included here could potentially bias the causal estimates [@coenenIndirectEffectOmitted2022]. In addition, in order not to reveal the study intention, the self-reported measures were collected after the field phase. Demand effects might have led participants to align their answers to their prior behavior. To illustrate, users who communicated more actively might have experienced more self-efficacy afterward. As a result, the coefficients might overestimate the actual effects. **This is especially relevant for gratifications. We measured which gratifications participants had obtained, and not which gratifications they expected beforehand. The privacy calculus, however, states that people weigh *expected* benefits before they communicate. Our measure is hence only a rough indicator of the benefits that guided participants' decisions.** **The manipulation check relies on logged reactions. We did not measure whether participants consciously perceived the popularity cues, only whether they used them.**
+
+In experiments, only the treatment variable should be manipulated, while all others should be held constant [assumption of stable unit treatment, @klinePrinciplesPracticeStructural2016]. Because this was a field experiment, several variables could not be held constant, such as the content of communication by other users, the unfolding communication dynamics, and the characteristics of other users. **Importantly, each condition consisted of only one website. The effects of the popularity cues can hence not be separated from the group dynamics that unfolded on each website. For example, a few very active participants or a heated discussion might have shaped how much others wrote.** Future research should repeat the design, preferably using several runs of the same experiment, to further assess generalizability and robustness. **In addition, the field phase lasted one week, and effects of longer exposure may differ and should be tested in future research.**
+
+**The analyses of self-disclosure have additional limitations. First, they were not preregistered. Second, quantity, breadth, and depth could be analyzed only for participants who commented. These participants are a self-selected and smaller group (*n* = `r n_coded`). The results should hence be considered descriptive, and small relations might have gone undetected. Third, depth also included political opinions. Because participants discussed a political topic, expressing an opinion might be less intimate here than in other contexts. Fourth, breadth and depth were coded automatically using a large language model (qwen3.8:27b-q4_K_M). Although the model showed high agreement with human coders, some misclassification is likely. Future research should hence measure self-disclosure with more established instruments.**
+
+**Privacy deliberation was measured with a newly developed self-report scale. Although it showed high factorial validity (see [Table 1](#tab-cfa)), further validation is needed. In addition, participants reported on their deliberation retrospectively, which may not fully match the process while they were writing.**
+
+## Conclusion
+
+**In the preregistered analyses, only self-efficacy consistently explained online communication. The exploratory analyses are in line with the privacy calculus model, and they speak against the privacy paradox approach: Gratifications, privacy concerns, deliberating about benefits and risks, trust, and self-efficacy were all related to communication. They mainly explained whether people communicated, and less so how broadly or deeply they disclosed. Participants also wrote less if like and dislike buttons were present, but this effect needs to be confirmed.** Users can be considered proactive and reasonable. But, similar to everyday offline contexts, they are also affected by the affordances of their environment, and often act implicitly without pondering the consequences of their actions.
+
+# Conflict of Interest
+
+**The authors do not have any conflicts of interest to report.**
+
+# Use of AI Services
+
+**We used Claude (Anthropic) to revise parts of the manuscript; to check the analyses and to write and check the analysis code; to edit figures; and to build the companion website. We reviewed all output and take full responsibility for the content.**
+
+\newpage
+
+# References
+
+::: {#refs}
+:::
+
+# Questionnaire Items {#apx-items}
+
+## Response format
+
+All items were measured on a 7-point scale with Likert-response format. Answers ranged between:
+
+ - &nbsp;-3   completely disagree
+ - &nbsp;-2   disagree
+ - &nbsp;-1   slightly disagree
+ - &nbsp;&nbsp;0   neutral
+ - +1   slightly agree
+ - +2   agree
+ - +3   strongly agree
+
+All items were translated from German.
+
+## Privacy concerns
+
+Using the participation platform I had ...
+
+ 1. ... concerns about what happens to my data.
+ 2. ... concerns about disclosing information about myself.
+ 3. ... no concerns.
+ 4. ... concerns that others could discover my real identity (i.e. my last and first name).
+ 5. ... concerns that information about myself could fall into wrong hands.
+ 6. ... concerns that others could discover what my political views are.
+ 7. ... concerns about my privacy.
+ 
+## Gratifications
+
+Using the participation platform ...
+ 
+ 1.	... had many benefits for me.
+ 2.	... has paid off for me.
+ 3.	... was worthwhile.
+ 4.	... was fun.
+ 5.	... has brought me further regarding content.
+ 
+## Privacy deliberation
+
+Using the participation platform ...
+
+ 1. ... I have considered whether I could be disadvantaged by writing a comment.
+ 2. ... I have considered whether I could be advantaged by writing a comment.
+ 3. ... I have weighed up the advantages and disadvantages of writing a comment.
+ 4. ... I have thought about consequences of a possible comment.
+ 5. ... I have considered whether I should write a comment or not.
+ 
+## Trust general
+
+&nbsp;&nbsp;&nbsp;1. The other users seemed trustworthy.  
+&nbsp;&nbsp;&nbsp;5. The operators of the participation platform seemed trustworthy.  
+&nbsp;&nbsp;&nbsp;9. The website seemed trustworthy.  
+ 
+## Trust specific
+
+_Community_
+
+ 2.	The comments of other users were useful.
+ 3.	The other users had good intentions.
+ 4.	I could rely on the statements of other users.
+
+_Provider_
+
+ 6.	The operators of the participation platform have done a good job.
+ 7.	It was important to the operators that the users are satisfied with the participation platform.
+ 8.	I could rely on the statements of the operators of the participation platform.
+
+_Information System_
+
+ 10.	The website worked well.
+ 11.	I had the impression that my data was necessary for the use of the website.
+ 12.	I found the website useful.
+ 
+## Self-efficacy
+
+ 1. In principle, I felt able to write a comment.
+ 2. I felt technically competent enough to write a comment.
+ 3. In terms of the topic, I felt competent enough to express my opinion.
+ 4. I found it easy to express my opinion regarding the topic.
+ 5. I found it complicated to write a comment.
+ 6. I was overburdened to write a comment.

@@ -1,0 +1,981 @@
+---
+title: "Exploratory Analyses"
+aliases:
+  - 05e_exploratory_calculus.html
+  - 05f_exploratory_dimensions.html
+bibliography: 
+  - bibliography/references.bib
+
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-expand: 1
+    code-fold: true
+    code-summary: "Show code"
+---
+
+```{r setup, include=F}
+knitr::opts_chunk$set(
+  warning = FALSE, 
+  echo = TRUE, 
+  error = FALSE, 
+  message = FALSE, 
+  prompt = FALSE, 
+  tidy = FALSE,  
+  fig.height = 6, 
+  fig.width = 8
+  )
+
+options(
+  digits = 3, 
+  width = 120
+  )
+
+# results of the previous page (the pages build on one another and run in the order of the menu)
+load("data/workspace_full.RData")
+invisible(lapply(packages, library, character.only = TRUE))
+```
+
+On this page, we report all exploratory analyses. They were not preregistered. In contrast to the preregistered analyses, we use Bayesian models with the default priors of brms, which are flat for all effects.
+
+We analyze three questions:
+
+1. How are the privacy calculus variables and the popularity cues related to [communication](#communication), and do the popularity cues moderate these relations?
+2. Do the results differ if we analyze [self-disclosure](#self-disclosure) instead of communication?
+3. Do the results differ across the three [dimensions of self-disclosure](#dimensions-of-self-disclosure), that is, quantity, breadth, and depth (RQ2)?
+
+Throughout, we analyze each predictor separately. To explain, the bivariate relations showed several strong correlations. 
+People who trusted the providers more also experienced more gratifications (_r_ = .79).
+In multiple regression, we analyze the potential effect of one variable on the outcome while holding all others constant. 
+In this case, we tested whether trust increases communication while holding constant gratifications, privacy concerns, privacy deliberations, and self-efficacy. 
+Given the close theoretical and empirical interrelations between the predictors, this creates an unlikely and artificial scenario. 
+If people lose trust in a provider, they will likely experience more concerns and less benefits. 
+But it is not even necessary to control for these mediating factors. 
+When trying to analyze the causal effect, it is necessary to control for confounding variables, but importantly not for mediators [@rohrerThinkingClearlyCorrelations2018].
+Confounding variables impact both the independent variable and the outcome. 
+Sociodemographic variables are often ideal candidates for confounders.
+For example, men are generally less concerned about their privacy and post more online.
+Hence, controlling for gender helps isolate the actual causal effect. 
+As a result, we reran the analyses controlling for confounding variables that are not mediators.
+
+# Communication
+
+In what follows, we analyze communication, measured as the number of words a participant wrote.
+All privacy calculus variables are standardized (_z_-scores), so that effects refer to an increase of one standard deviation.
+
+## Experimental Factors
+
+We first compare likes and likes plus dislikes to the control condition.
+
+```{r wrds-ctrl}
+run_hurdles(
+  object = d,
+  name = "wrds_ctrl",
+  outcome = "words",
+  predictor = "version",
+  y_lab = "Words",
+  x_lab = "Experimental conditions"
+  )
+```
+
+Let's find out by how much people in the like and like plus dislike conditions wrote fewer words.
+
+```{r wrds-ctrl-effects}
+words_m_ctrl   <- fig_wrds_ctrl$data %>% filter(effect1__ == "Control") %>% pull(estimate__)
+words_m_lk     <- fig_wrds_ctrl$data %>% filter(effect1__ == "Like") %>% pull(estimate__)
+words_m_lkdslk <- fig_wrds_ctrl$data %>% filter(effect1__ == "Like & dislike") %>% pull(estimate__)
+
+effect_lk_prcnt    <- round((words_m_ctrl - words_m_lk) / words_m_ctrl * 100)
+effect_lkdlk_prcnt <- round((words_m_ctrl - words_m_lkdslk) / words_m_ctrl * 100)
+```
+
+Compared to the control condition, participants wrote `r effect_lkdlk_prcnt` percent fewer words on the platform with likes and dislikes, and `r effect_lk_prcnt` percent fewer words on the platform with likes only.
+
+The comparison of the two websites with popularity cues can be calculated from the same model.
+
+```{r wrds-lkdslk}
+slopes_wrds_lkdslk <- 
+  avg_comparisons(fit_wrds_ctrl, variables = list(version = "pairwise")) %>% 
+  as.data.frame() %>% 
+  filter(contrast == "Like & dislike - Like") %>% 
+  # reverse the direction: like vs. like & dislike
+  transmute(
+    Outcome = "words", term, contrast = "Like - Like & dislike",
+    estimate = -estimate, conf.low_new = -conf.high, conf.high = -conf.low
+    ) %>% 
+  rename(conf.low = conf.low_new)
+
+slopes_wrds_lkdslk %>% 
+  kable(digits = 2)
+```
+
+## Privacy Concerns
+
+```{r wrds-pricon}
+run_hurdles(
+  object = d,
+  name = "wrds_pricon",
+  outcome = "words",
+  predictor = "pri_con_z",
+  y_lab = "Words",
+  x_lab = "Privacy concerns (z)"
+  )
+```
+
+Let's explore how the number of communicated words differs between people with the lowest and the highest privacy concerns in our sample.
+
+```{r wrds-pricon-effects}
+wrds_pricon_1 <- fig_wrds_pricon$data %>% filter(pri_con_z == min(pri_con_z)) %>% pull(estimate__) %>% round(0)
+wrds_pricon_7 <- fig_wrds_pricon$data %>% filter(pri_con_z == max(pri_con_z)) %>% pull(estimate__) %>% round(0)
+```
+
+People with the lowest privacy concerns communicated on average `r wrds_pricon_1` words, whereas people with the highest privacy concerns communicated on average `r wrds_pricon_7` words.
+
+## Gratifications General
+
+```{r wrds-grats}
+run_hurdles(
+  object = d,
+  name = "wrds_grats",
+  outcome = "words",
+  predictor = "grats_gen_z",
+  y_lab = "Words",
+  x_lab = "Gratifications general (z)"
+  )
+```
+
+## Privacy Deliberation
+
+```{r wrds-pridel}
+run_hurdles(
+  object = d,
+  name = "wrds_pridel",
+  outcome = "words",
+  predictor = "pri_del_z",
+  y_lab = "Words",
+  x_lab = "Privacy deliberation (z)"
+  )
+```
+
+## Trust General
+
+```{r wrds-trust}
+run_hurdles(
+  object = d,
+  name = "wrds_trust",
+  outcome = "words",
+  predictor = "trust_gen_z",
+  y_lab = "Words",
+  x_lab = "Trust general (z)"
+  )
+```
+
+## Self-Efficacy
+
+```{r wrds-selfeff}
+run_hurdles(
+  object = d,
+  name = "wrds_selfeff",
+  outcome = "words",
+  predictor = "self_eff_z",
+  y_lab = "Words",
+  x_lab = "Self-efficacy (z)"
+  )
+```
+
+The relation is markedly exponential. Let's inspect how the number of words changes with a one-SD increase in self-efficacy, once starting from the lowest level of self-efficacy in our sample, and once ending at the highest level.
+
+```{r wrds-selfeff-effects}
+self_eff_lo <- min(d$self_eff_z)       # lowest observed self-efficacy
+self_eff_hi <- max(d$self_eff_z) - 1   # one SD below the highest observed self-efficacy
+
+# average change in the expected number of words for a one-SD increase,
+# evaluated for all participants at the given level of self-efficacy (counterfactual grid)
+effects_wrds_selfeff_12 <-
+  avg_comparisons(
+    fit_wrds_selfeff,
+    variables = list(self_eff_z = 1),
+    newdata = datagrid(self_eff_z = self_eff_lo, grid_type = "counterfactual")
+    ) %>%
+  pull(estimate) %>%
+  round(0)
+
+effects_wrds_selfeff_67 <-
+  avg_comparisons(
+    fit_wrds_selfeff,
+    variables = list(self_eff_z = 1),
+    newdata = datagrid(self_eff_z = self_eff_hi, grid_type = "counterfactual")
+    ) %>%
+  pull(estimate) %>%
+  round(0)
+```
+
+Starting from the lowest level of self-efficacy, an increase of one standard deviation was associated with `r effects_wrds_selfeff_12` more words; ending at the highest level, the same increase was associated with `r effects_wrds_selfeff_67` more words.
+
+Let's explore how the number of communicated words differs between people with the lowest and the highest self-efficacy in our sample.
+
+```{r wrds-selfeff-minmax}
+wrds_selfeff_1 <- fig_wrds_selfeff$data %>% filter(self_eff_z == min(self_eff_z)) %>% pull(estimate__) %>% round(0)
+wrds_selfeff_7 <- fig_wrds_selfeff$data %>% filter(self_eff_z == max(self_eff_z)) %>% pull(estimate__) %>% round(0)
+```
+
+People with the lowest self-efficacy communicated on average `r wrds_selfeff_1` words, whereas people with the highest self-efficacy communicated on average `r wrds_selfeff_7` words.
+
+## Visualization
+
+```{r wrds-fig}
+fig_results <-
+  plot_grid(
+    fig_wrds_pricon,
+    fig_wrds_grats,
+    fig_wrds_pridel,
+    fig_wrds_trust,
+    fig_wrds_selfeff,
+    fig_wrds_ctrl
+    ) %T>%
+  print()
+
+ggsave("figures/results/effects.pdf", fig_results, width = 8, height = 8 * 2/3)
+ggsave("figures/results/effects.png", fig_results, width = 8, height = 8 * 2/3)
+```
+
+## Table
+
+Table of the average marginal effects (words: rounded to whole words).
+
+```{r wrds-tab}
+# helper: turn the slopes of several hurdle models into one table
+label_slopes <- function(slopes_list) {
+
+  predictors <- c(
+    "pri_con_z"    = "Privacy concerns",
+    "pri_del_z"    = "Privacy deliberation",
+    "grats_gen_z"  = "Expected gratifications",
+    "trust_gen_z"  = "Trust",
+    "self_eff_z"   = "Self-efficacy",
+    "Like - Control"           = "Like vs. control",
+    "Like & dislike - Control" = "Like & dislike vs. control",
+    "Like - Like & dislike"    = "Like vs. like & dislike"
+    )
+
+  outcomes <- c(
+    "pri_con_fs"   = "Privacy concerns",
+    "pri_del_fs"   = "Privacy deliberation",
+    "grats_gen_fs" = "Expected gratifications",
+    "trust_gen_fs" = "Trust",
+    "self_eff_fs"  = "Self-efficacy"
+    )
+
+  slopes_list %>%
+    map(as.data.frame) %>%
+    bind_rows() %>%
+    mutate(
+      # for the experimental factors, the contrast identifies the comparison
+      term = if_else(
+        contrast %in% c("Like - Control", "Like & dislike - Control", "Like - Like & dislike"),
+        contrast,
+        term
+        )
+      ) %>%
+    filter(term %in% names(predictors)) %>%   # drops the covariates and the duplicated contrast
+    mutate(
+      Predictor = factor(
+        predictors[term], 
+        levels = c("Self-efficacy", "Trust", "Privacy deliberation", "Expected gratifications", 
+                   "Privacy concerns", "Like vs. like & dislike", "Like & dislike vs. control", 
+                   "Like vs. control")
+        ),
+      Outcome   = recode(Outcome, !!!outcomes),
+      Estimate  = if_else(Outcome == "words", round(estimate), estimate),
+      LL        = if_else(Outcome == "words", round(conf.low), conf.low),
+      UL        = if_else(Outcome == "words", round(conf.high), conf.high)
+      ) %>%
+    select(Outcome, Predictor, Estimate, LL, UL)
+}
+
+tab_slopes <-
+  label_slopes(
+    list(
+      slopes_wrds_pricon,
+      slopes_wrds_grats,
+      slopes_wrds_pridel,
+      slopes_wrds_trust,
+      slopes_wrds_selfeff,
+      slopes_wrds_ctrl,
+      slopes_wrds_lkdslk
+      )
+    )
+
+tab_slopes %>%
+  kable(digits = 2) %>%
+  kable_styling("striped") %>%
+  scroll_box(width = "100%")
+```
+
+```{r tab-wide}
+# table for the manuscript
+tab_slopes_wide <- 
+  tab_slopes %>% 
+  transmute(Predictor, words_Estimate = Estimate, words_LL = LL, words_UL = UL) %>% 
+  arrange(desc(Predictor))
+```
+
+## Popularity Cues and Privacy Calculus
+
+We also analyze whether the popularity cues affected the privacy calculus variables. These variables do not contain any zeros and are approximately continuous. Hurdle models are hence not necessary, and we use Bayesian linear models instead. We again control for age, gender, and education.
+
+```{r run-linear}
+# Bayesian linear model with one predictor, controlling for age, gender, and education.
+# The residual variance may differ across the predictor (unequal variances), 
+# and the t-distribution makes the model less sensitive to outliers.
+run_linear <- function(outcome, predictor, data, name, sigma = predictor) {
+  brms::brm(
+    brms::bf(
+      as.formula(paste(outcome, "~ age + male + edu +", predictor)),
+      as.formula(paste("sigma ~", sigma))
+    ),
+    data = data,
+    family = brms::student(),
+    iter = 2000,
+    seed = 2026,
+    backend = "rstan",
+    silent = 2,
+    refresh = 0,
+    # save the fitted model; it is only refitted if model or data change
+    file = paste0("data/models/", name),
+    file_refit = "on_change"
+  )
+}
+
+# posterior mean and 95% credible interval
+summarize_draws <- function(x) {
+  tibble(
+    Estimate = mean(x), 
+    LL = unname(quantile(x, .025)), 
+    UL = unname(quantile(x, .975))
+  )
+}
+```
+
+```{r cues-calculus}
+calculus_vars <- c(
+  "pri_con_fs"   = "Privacy concerns",
+  "grats_gen_fs" = "Gratifications general",
+  "pri_del_fs"   = "Privacy deliberation",
+  "trust_gen_fs" = "Trust general",
+  "self_eff_fs"  = "Self-efficacy"
+  )
+
+tab_cues_calculus <- 
+  imap_dfr(
+    calculus_vars,
+    \(label, outcome) {
+      fit <- run_linear(outcome, "version", d, name = paste0("cues_", outcome))
+      draws <- brms::fixef(fit, summary = FALSE)
+      lk <- draws[, "versionLike"]
+      lkdslk <- draws[, "versionLike&dislike"]
+      bind_rows(
+        "Like - Control"           = summarize_draws(lk),
+        "Like & dislike - Control" = summarize_draws(lkdslk),
+        "Like & dislike - Like"    = summarize_draws(lkdslk - lk),
+        .id = "Contrast"
+      ) %>% 
+        mutate(Outcome = label, .before = 1)
+    }
+  )
+
+tab_cues_calculus %>% 
+  kable(digits = 2) %>% 
+  kable_styling("striped") %>% 
+  scroll_box(width = "100%")
+```
+
+`r if (all(tab_cues_calculus$LL < 0 & tab_cues_calculus$UL > 0)) "All intervals included zero. We hence did not find that the popularity cues affected the privacy calculus variables." else "At least one interval excluded zero (see table)."`
+
+## Moderation
+
+Next, we analyze whether the popularity cues changed how strongly the privacy calculus variables were related to communication. We again use hurdle models of the number of words, because most participants did not comment. We estimate one model per privacy calculus variable, including its interaction with the experimental conditions in both parts of the model. We again control for age, gender, and education.
+
+The estimates show how many more words participants wrote on each website if the variable increased by one standard deviation (average marginal effects), and how much this relation differed from the control condition. For frequentist moderation analyses, see [Robustness Checks](05f_robustness.qmd#exploratory-analyses).
+
+```{r}
+#| label: moderation
+calculus_labels <- c(
+  "pri_con_z"   = "Privacy concerns",
+  "grats_gen_z" = "Gratifications",
+  "pri_del_z"   = "Privacy deliberation",
+  "trust_gen_z" = "Trust",
+  "self_eff_z"  = "Self-efficacy"
+)
+
+fit_moderation <- function(predictor) {
+  brms::brm(
+    brms::bf(
+      as.formula(paste("words ~ age + male + edu + version *", predictor)),
+      as.formula(paste("hu ~ age + male + edu + version *", predictor))
+    ),
+    data = d,
+    family = brms::hurdle_gamma(),
+    iter = 2000,
+    seed = 2026,
+    backend = "rstan",
+    silent = 2,
+    refresh = 0,
+    # save the fitted model; it is only refitted if model or data change
+    file = paste0("data/models/mod_", predictor),
+    file_refit = "on_change"
+  )
+}
+
+# posterior draws of the average marginal effect of the predictor on each website
+get_slopes <- function(fit, predictor) {
+  map(c("Control", "Like", "Like & dislike"), \(website) {
+    grid <- mutate(fit$data, version = factor(website, levels = levels(fit$data$version)))
+    h <- .001
+    lo <- brms::posterior_epred(fit, newdata = mutate(grid, across(all_of(predictor), ~ .x - h / 2)))
+    hi <- brms::posterior_epred(fit, newdata = mutate(grid, across(all_of(predictor), ~ .x + h / 2)))
+    rowMeans(hi - lo) / h
+  }) %>% 
+    purrr::set_names("control", "like", "likedislike")
+}
+
+fits_moderation <- map(purrr::set_names(names(calculus_labels)), fit_moderation)
+
+run_moderation <- function(predictor) {
+  fit <- fits_moderation[[predictor]]
+  slopes <- get_slopes(fit, predictor)
+  list(
+    "Slope: Control"                         = slopes$control,
+    "Slope: Like"                            = slopes$like,
+    "Slope: Like & dislike"                  = slopes$likedislike,
+    "Difference: Like vs. control"           = slopes$like - slopes$control,
+    "Difference: Like & dislike vs. control" = slopes$likedislike - slopes$control
+  ) %>% 
+    map_dfr(summarize_draws, .id = "Effect") %>% 
+    mutate(Predictor = calculus_labels[[predictor]], .before = 1) %>% 
+    mutate(n = nobs(fit), .after = Effect)
+}
+
+results_moderation <- map_dfr(names(calculus_labels), run_moderation)
+
+# saved for the manuscript
+write_csv(results_moderation, "data/results/results_moderation.csv")
+
+# words per one-SD increase, and differences between the websites
+results_moderation %>% 
+  kable(digits = 0)
+```
+
+With like buttons, three relations were weaker than in the control condition: self-efficacy, trust, and privacy deliberation. For the other seven of the ten differences, the intervals included zero. Because we tested several interactions without correcting for multiple testing, these results should be interpreted with caution.
+
+# Self-Disclosure
+
+So far, we analyzed communication. Do the results differ if we analyze self-disclosure instead? To find out, we repeat the main exploratory analyses with the overall index of self-disclosure as outcome. The index combines quantity, breadth, and depth (see [Measures](05c_measures.qmd#distribution-of-the-joint-scale)). Participants who did not comment have a value of zero, and one unit equals one standard deviation.
+
+We use the same hurdle models as above. The first part of these models, whether participants commented, is hence the same for both outcomes. Differences can stem only from the second part, that is, from how much participants disclosed if they commented. Note that both outcomes also overlap, because the index includes the number of words. We report only the condensed results.
+
+```{r disc-models}
+predictors_disc <- c(
+  "pri_con_z"   = "Privacy concerns",
+  "grats_gen_z" = "Expected gratifications",
+  "pri_del_z"   = "Privacy deliberation",
+  "trust_gen_z" = "Trust",
+  "self_eff_z"  = "Self-efficacy"
+)
+
+# same model as for communication (see run_hurdles() on the page Set-Up), but without printing the output
+fit_disclosure <- function(terms, name) {
+  brms::brm(
+    brms::bf(
+      as.formula(paste("self_disc ~ age + male + edu +", terms)),
+      as.formula(paste("hu ~ age + male + edu +", terms))
+    ),
+    data = d,
+    family = brms::hurdle_gamma(),
+    iter = 2000,
+    seed = 2026,
+    backend = "rstan",
+    silent = 2,
+    refresh = 0,
+    file = paste0("data/models/", name),
+    file_refit = "on_change"
+  )
+}
+
+terms_disc <- c("version", names(predictors_disc))
+fits_disc <- map(purrr::set_names(terms_disc), ~ fit_disclosure(.x, paste0("disc_", .x)))
+
+fits_words <- list(
+  version     = fit_wrds_ctrl,
+  pri_con_z   = fit_wrds_pricon,
+  grats_gen_z = fit_wrds_grats,
+  pri_del_z   = fit_wrds_pridel,
+  trust_gen_z = fit_wrds_trust,
+  self_eff_z  = fit_wrds_selfeff
+)
+```
+
+```{r disc-effects}
+# average marginal effects, both in units of the outcome and in percent
+# (privacy calculus variables: percent of the average outcome; popularity cues: percent of the reference website)
+get_effects_disc <- function(fit, predictor) {
+  epred <- function(data) rowMeans(brms::posterior_epred(fit, newdata = data))
+  if (predictor == "version") {
+    m <- map(levels(d$version), ~ epred(mutate(fit$data, version = factor(.x, levels = levels(d$version)))))
+    effects <- list(
+      "Like vs. control"           = list(m[[2]] - m[[1]], m[[1]]),
+      "Like & dislike vs. control" = list(m[[3]] - m[[1]], m[[1]]),
+      "Like vs. like & dislike"    = list(m[[2]] - m[[3]], m[[3]])
+    )
+  } else {
+    h <- .001
+    lo <- epred(mutate(fit$data, across(all_of(predictor), ~ .x - h / 2)))
+    hi <- epred(mutate(fit$data, across(all_of(predictor), ~ .x + h / 2)))
+    effects <- list(list((hi - lo) / h, epred(fit$data))) %>% 
+      purrr::set_names(predictors_disc[[predictor]])
+  }
+  map_dfr(effects, ~ bind_rows(
+    raw = summarize_draws(.x[[1]]), 
+    percent = summarize_draws(.x[[1]] / .x[[2]] * 100), 
+    .id = "Unit"
+  ), .id = "Predictor")
+}
+
+results_disc <- bind_rows(
+  Communication     = imap_dfr(fits_words, get_effects_disc),
+  `Self-disclosure` = imap_dfr(fits_disc, get_effects_disc),
+  .id = "Outcome"
+) %>% 
+  mutate(Predictor = factor(Predictor, levels = c(
+    "Like vs. control", "Like & dislike vs. control", "Like vs. like & dislike", unname(predictors_disc)
+  )))
+
+# saved for comparison
+write_csv(results_disc, "data/results/results_self_disclosure.csv")
+```
+
+## Results Compared to Communication
+
+The table shows the average marginal effects on both outcomes. The first two columns report the effects in the units of the outcome (words, or standard deviations of self-disclosure). Because these units cannot be compared directly, the last two columns express the same effects in percent. To illustrate, -20% means that with each one-SD increase in the predictor, the outcome was 20% smaller than on average. For the popularity cues, percentages refer to the second website mentioned. Effects whose 95% credible interval excludes zero are printed in bold.
+
+```{r disc-table}
+# estimate [interval], in bold if the interval excludes zero
+format_effect <- function(estimate, ll, ul, digits) {
+  digits <- as.integer(digits)
+  cell <- sprintf("%.*f [%.*f, %.*f]", digits, estimate, digits, ll, digits, ul)
+  if_else(sign(ll) == sign(ul), paste0("<b>", cell, "</b>"), cell)
+}
+
+results_disc %>% 
+  mutate(
+    digits = if_else(Unit == "raw" & Outcome == "Self-disclosure", 2, 0),
+    cell = format_effect(Estimate, LL, UL, digits)
+  ) %>% 
+  select(Predictor, Outcome, Unit, cell) %>% 
+  pivot_wider(names_from = c(Unit, Outcome), values_from = cell) %>% 
+  arrange(Predictor) %>% 
+  select(Predictor, raw_Communication, `raw_Self-disclosure`, percent_Communication, `percent_Self-disclosure`) %>% 
+  kable(
+    format = "html", escape = FALSE,
+    col.names = c("Predictor", "Communication (words)", "Self-disclosure (SD)", 
+                  "Communication (%)", "Self-disclosure (%)")
+  ) %>% 
+  kable_styling("striped")
+```
+
+```{r disc-figure, fig.height = 4.5}
+results_disc %>% 
+  filter(Unit == "percent") %>% 
+  ggplot(aes(Estimate, fct_rev(Predictor), color = Outcome, shape = Outcome)) +
+  geom_vline(xintercept = 0, linetype = "dashed", color = "grey50") +
+  geom_pointrange(aes(xmin = LL, xmax = UL), position = position_dodge(width = -.5)) +
+  scale_color_manual(values = c("Communication" = "grey45", "Self-disclosure" = "#2a78d6")) +
+  labs(x = "Effect in percent (95% credible interval)", y = NULL, color = NULL, shape = NULL) +
+  theme_bw() +
+  theme(legend.position = "top", panel.grid.minor = element_blank())
+```
+
+```{r disc-second-part}
+# relation with the amount of communication or self-disclosure among those who commented, in percent
+get_second_part <- function(fits, predictor) {
+  b <- summarize_draws((exp(as_draws_df(fits[[predictor]])[[paste0("b_", predictor)]]) - 1) * 100)
+  paste0(sprintf("%.0f", b$Estimate), "% [", sprintf("%.0f", b$LL), ", ", sprintf("%.0f", b$UL), "]")
+}
+```
+
+Overall, the results point in the same direction, but the effects on self-disclosure were smaller. Four results were the same: Participants who were more concerned about their privacy and who deliberated more disclosed less, whereas participants with more trust and with higher self-efficacy disclosed more. Self-efficacy was again the strongest predictor. Two results differed. For expected gratifications and for the difference between like and dislike buttons and the control condition, the credible intervals now included zero.
+
+Why were the effects smaller? The privacy calculus variables mostly explained *whether* participants commented, and less how much they disclosed once they did. For example, among those who commented, participants with one-SD higher expected gratifications wrote `r get_second_part(fits_words, "grats_gen_z")` more words, but their self-disclosure differed by only `r get_second_part(fits_disc, "grats_gen_z")`. Only self-efficacy (`r get_second_part(fits_disc, "self_eff_z")`) and, less clearly, privacy deliberation (`r get_second_part(fits_disc, "pri_del_z")`, the interval only just excluded zero) were still related to how much commenters disclosed. That makes sense, because breadth and depth vary less strongly between comments than the number of words.
+
+## Moderation Compared to Communication
+
+We also repeat the moderation analyses. The table shows how much the relation of each privacy calculus variable with the outcome differed from the control condition.
+
+```{r disc-moderation}
+fits_disc_mod <- map(
+  purrr::set_names(names(predictors_disc)), 
+  ~ fit_disclosure(paste("version *", .x), paste0("disc_mod_", .x))
+)
+
+results_disc_mod <- imap_dfr(fits_disc_mod, \(fit, predictor) {
+  slopes <- get_slopes(fit, predictor)
+  bind_rows(
+    "Like vs. control"           = summarize_draws(slopes$like - slopes$control),
+    "Like & dislike vs. control" = summarize_draws(slopes$likedislike - slopes$control),
+    .id = "Difference"
+  ) %>% 
+    mutate(Predictor = predictors_disc[[predictor]], Outcome = "Self-disclosure (SD)")
+})
+
+results_moderation %>% 
+  filter(str_detect(Effect, "Difference")) %>% 
+  mutate(
+    Difference = str_remove(Effect, "Difference: "), 
+    Predictor = str_replace(Predictor, "^Gratifications$", "Expected gratifications"),
+    Outcome = "Communication (words)"
+  ) %>% 
+  select(Predictor, Difference, Outcome, Estimate, LL, UL) %>% 
+  bind_rows(results_disc_mod) %>% 
+  mutate(
+    digits = if_else(Outcome == "Self-disclosure (SD)", 2, 0),
+    cell = format_effect(Estimate, LL, UL, digits)
+  ) %>% 
+  select(Predictor, Difference, Outcome, cell) %>% 
+  pivot_wider(names_from = Outcome, values_from = cell) %>% 
+  kable(format = "html", escape = FALSE) %>% 
+  kable_styling("striped")
+```
+
+Only one of the three differences we found for communication remained: On the website with like buttons, self-efficacy was less strongly related to self-disclosure than on the control website. For trust and privacy deliberation, the differences pointed in the same direction, but the credible intervals included zero.
+
+All models converged, with a maximum R-hat of `r sprintf("%.3f", max(map_dbl(c(fits_disc, fits_disc_mod), ~ max(brms::rhat(.x), na.rm = TRUE))))`.
+
+# Dimensions of Self-Disclosure
+
+Finally, we analyze whether the results differ across the three dimensions of self-disclosure: quantity, breadth, and depth (RQ2). At the end, we also analyze how controversial and negative the comments were.
+
+We proceed in two steps. First, we analyze *whether* participants wrote a comment. This step is identical for all three dimensions, because participants who did not comment did not disclose anything. We do not need new models for this step: The hurdle models of communication (see [above](#communication)) already contain a logistic regression that estimates exactly this. Second, we analyze *how* participants disclosed, looking only at those who wrote a comment. Here, there are no zeros left to model. We hence use Bayesian linear models. Because the dimensions are partly skewed, we use a t-distribution, which is less sensitive to outliers, and we allow the residual variance to differ across the predictor.
+
+As before, we estimate one model per predictor and control for age, gender, and education. We report 95% credible intervals (CI).
+
+## Data
+
+```{r}
+#| label: dim-data
+# participants with at least one coded comment
+# (one participant only commented in a thread about the study itself, which was not coded)
+coded <- read_csv("data/comments/final/comments_classified_final.csv") %>% 
+  filter(!is.na(id)) %>% 
+  pull(id) %>% 
+  unique()
+
+z <- function(x) as.numeric(scale(x))
+
+d_all_participants <- d %>% 
+  mutate(commented = as.numeric(words > 0))
+
+d_commenters <- d_all_participants %>% 
+  filter(id %in% coded) %>% 
+  mutate(
+    quantity = z(words_log),
+    breadth  = z(breadth_mean),
+    depth    = z(depth_mean)
+  )
+```
+
+Altogether, `r sum(d_all_participants$commented)` participants commented, of whom `r nrow(d_commenters)` wrote at least one coded comment.
+
+## Descriptives
+
+The table shows how the three dimensions correlate among participants who commented. Quantity is the log-transformed number of words, breadth the average number of topics per comment (0--3), and depth the average number of disclosure markers per comment (0--3).
+
+```{r}
+#| label: dim-correlations
+d_commenters %>% 
+  select(quantity, breadth, depth) %>% 
+  cor() %>% 
+  kable(digits = 2)
+```
+
+## Models
+
+```{r}
+#| label: dim-labels
+labels <- c(
+  "like"        = "Like vs. control",
+  "likedislike" = "Like & dislike vs. control",
+  "like_lkdslk" = "Like vs. like & dislike",
+  "pri_con_z"   = "Privacy concerns",
+  "grats_gen_z" = "Gratifications",
+  "pri_del_z"   = "Privacy deliberation",
+  "trust_gen_z" = "Trust",
+  "self_eff_z"  = "Self-efficacy"
+)
+
+predictors_pc <- c("pri_con_z", "grats_gen_z", "pri_del_z", "trust_gen_z", "self_eff_z")
+
+# posterior draws of the effect(s) of the predictor
+get_effects <- function(draws, predictor, prefix = "") {
+  if (predictor == "version") {
+    lk <- draws[, paste0(prefix, "versionLike")]
+    lkdslk <- draws[, paste0(prefix, "versionLike&dislike")]
+    list(like = lk, likedislike = lkdslk, like_lkdslk = lk - lkdslk)
+  } else {
+    set_names(list(draws[, paste0(prefix, predictor)]), predictor)
+  }
+}
+```
+
+### Step 1: Whether Participants Commented
+
+We extract the logistic part of the six hurdle models of communication. It estimates the probability of *not* commenting. We hence reverse the sign, so that odds ratios above 1 mean that participants were more likely to comment.
+
+```{r}
+#| label: step-1
+# hurdle models of communication, estimated above
+fits_hurdle <- c(
+  version     = "wrds_ctrl",
+  pri_con_z   = "wrds_pricon",
+  grats_gen_z = "wrds_grats",
+  pri_del_z   = "wrds_pridel",
+  trust_gen_z = "wrds_trust",
+  self_eff_z  = "wrds_selfeff"
+) %>% 
+  map(~ readRDS(paste0("data/models/", .x, ".rds")))
+
+results_commented <- imap_dfr(fits_hurdle, \(fit, predictor) {
+  fixef(fit, summary = FALSE) %>% 
+    get_effects(predictor, prefix = "hu_") %>% 
+    map_dfr(~ summarize_draws(exp(-.x)), .id = "term") %>% 
+    mutate(Outcome = "commented", n = nobs(fit))
+})
+```
+
+### Step 2: How Participants Disclosed
+
+```{r}
+#| label: step-2
+models_how <- expand_grid(
+  outcome = c("quantity", "breadth", "depth"),
+  predictor = c("version", predictors_pc)
+)
+
+fits_how <- pmap(models_how, \(outcome, predictor) {
+  run_linear(outcome, predictor, d_commenters, name = paste("dim", outcome, predictor, sep = "_"))
+}) %>% 
+  set_names(paste(models_how$outcome, models_how$predictor))
+
+results_how <- pmap_dfr(models_how, \(outcome, predictor) {
+  fit <- fits_how[[paste(outcome, predictor)]]
+  fixef(fit, summary = FALSE) %>% 
+    get_effects(predictor) %>% 
+    map_dfr(summarize_draws, .id = "term") %>% 
+    mutate(Outcome = outcome, n = nobs(fit))
+})
+```
+
+```{r}
+#| label: dim-combine
+results_dimensions <- bind_rows(results_commented, results_how) %>% 
+  mutate(Predictor = factor(labels[term], levels = labels)) %>% 
+  select(Predictor, Outcome, n, Estimate, LL, UL)
+
+# saved for the manuscript
+write_csv(results_dimensions, "data/results/results_dimensions.csv")
+```
+
+All models converged, with a maximum R-hat of `r sprintf("%.3f", max(map_dbl(c(fits_hurdle, fits_how), ~ max(rhat(.x), na.rm = TRUE))))`.
+
+## Results
+
+Whether participants commented is reported in odds ratios (OR; 1 = no relation). Brackets contain 95% credible intervals. Quantity, breadth, and depth are reported in standard deviations (0 = no relation). All privacy calculus variables are standardized.
+
+```{r}
+#| label: dim-results-table
+results_dimensions %>% 
+  mutate(cell = sprintf("%.2f [%.2f, %.2f]", Estimate, LL, UL)) %>% 
+  select(Predictor, Outcome, cell) %>% 
+  pivot_wider(names_from = Outcome, values_from = cell) %>% 
+  arrange(Predictor) %>% 
+  kable(col.names = c("Predictor", "Commented (OR)", "Quantity", "Breadth", "Depth"))
+```
+
+All privacy calculus variables were related to whether participants commented. Among those who commented, the pattern was different: Only self-efficacy was related to all three dimensions, and privacy deliberation was related to quantity and depth. Privacy concerns, gratifications, and trust were not related to any of the three dimensions. For the popularity cues, the intervals always included one (commented) or zero (quantity, breadth, and depth).
+
+Participants who commented are a self-selected group. The results of the second step should hence be considered descriptive.
+
+## Figure: Two Steps
+
+The figure shows the predicted probability of commenting (all participants; logistic part of the hurdle models) and the predicted number of words among those who commented (Bayesian linear models of quantity, back-transformed to words). All control variables are held at their means. The x axes cover the observed range of each variable. Shaded areas are 95% credible intervals. Note that the curves follow from the logistic and the logarithmic scale; they are assumed by the models, not tested.
+
+```{r}
+#| label: two-steps
+#| fig-width: 10
+#| fig-height: 5
+# mean and SD of quantity before standardization, to transform predictions back to words
+quantity_m <- mean(d_commenters$words_log)
+quantity_sd <- sd(d_commenters$words_log)
+
+predict_step <- function(predictor, step) {
+  fit <- if (step == "comment") fits_hurdle[[predictor]] else fits_how[[paste("quantity", predictor)]]
+  # range observed among the participants of the respective model
+  x <- fit$data[[predictor]]
+  grid <- tibble(
+    x = seq(min(x), max(x), length.out = 100),
+    age = mean(fit$data$age), male = mean(fit$data$male), edu = mean(fit$data$edu)
+  ) %>% 
+    mutate("{predictor}" := x)
+  pred <- if (step == "comment") {
+    1 - posterior_epred(fit, newdata = grid, dpar = "hu")
+  } else {
+    expm1(posterior_epred(fit, newdata = grid) * quantity_sd + quantity_m)
+  }
+  mutate(
+    grid,
+    predictor = labels[predictor],
+    step = if (step == "comment") "Step 1: Probability of commenting" else "Step 2: Words, if commented",
+    estimate = apply(pred, 2, median), 
+    LL = apply(pred, 2, quantile, .025), 
+    UL = apply(pred, 2, quantile, .975)
+  )
+}
+
+d_steps <- expand_grid(predictor = predictors_pc, step = c("comment", "words")) %>% 
+  pmap(predict_step) %>% 
+  bind_rows() %>% 
+  mutate(predictor = factor(predictor, levels = labels[predictors_pc]))
+
+fig_two_steps <- ggplot(d_steps, aes(x, estimate)) +
+  geom_ribbon(aes(ymin = LL, ymax = UL), fill = "grey80") +
+  geom_line(colour = "#2a78d6", linewidth = .8) +
+  facet_grid(step ~ predictor, scales = "free", switch = "y") +
+  scale_x_continuous(breaks = seq(-4, 4, 1)) +
+  labs(x = "Standardized predictor (SD)", y = NULL) +
+  theme_bw(base_size = 11) +
+  theme(
+    panel.grid.minor = element_blank(),
+    panel.grid.major = element_line(colour = "grey93"),
+    strip.background = element_blank(),
+    strip.placement = "outside",
+    strip.text.x = element_text(face = "bold"),
+    panel.spacing.x = unit(.8, "lines")
+  )
+
+ggsave("figures/results/two_steps.png", fig_two_steps, bg = "white", width = 10, height = 5, dpi = 300)
+fig_two_steps
+```
+
+
+## Valence and Controversiality
+
+People can also adapt *what* they write. For example, they might avoid controversial statements if they can receive dislikes. We hence also analyze whether the comments differed in how controversial and how negative they were.
+
+Here, we analyze individual comments, not participants. Because several comments can stem from the same participant, we estimate Bayesian multilevel logistic regressions with random intercepts for participants. A comment is considered controversial if its content is likely to provoke strong disagreement, and negative if it contains only negative statements (compared to positive, ambivalent, or indifferent comments). As before, we estimate one model per predictor and control for age, gender, and education.
+
+```{r}
+#| label: content-data
+d_comments <- read_csv("data/comments/final/comments_classified_final.csv") %>% 
+  filter(!is.na(id)) %>% 
+  select(id, valence, controversial = contr) %>% 
+  mutate(negative = as.numeric(valence == 2)) %>% 
+  inner_join(select(d, id, version, age, male, edu, all_of(predictors_pc)), by = "id") %>% 
+  drop_na(male)
+
+d_comments %>% 
+  group_by(Website = version) %>% 
+  summarize(
+    Participants = n_distinct(id),
+    Comments = n(),
+    `Controversial (%)` = mean(controversial) * 100,
+    `Negative (%)` = mean(negative) * 100
+  ) %>% 
+  kable(digits = 0)
+```
+
+```{r}
+#| label: content-models
+run_multilevel <- function(outcome, predictor) {
+  brm(
+    as.formula(paste(outcome, "~ age + male + edu +", predictor, "+ (1 | id)")),
+    data = d_comments,
+    family = bernoulli(),
+    iter = 4000,
+    seed = 2026,
+    control = list(adapt_delta = .95),
+    backend = "rstan",
+    silent = 2,
+    refresh = 0,
+    # the random intercepts of the participants are not needed below (smaller files)
+    save_pars = save_pars(group = FALSE),
+    file = paste("data/models/content", outcome, predictor, sep = "_"),
+    file_refit = "on_change"
+  )
+}
+
+models_content <- expand_grid(
+  outcome = c("controversial", "negative"),
+  predictor = c("version", predictors_pc)
+)
+
+fits_content <- pmap(models_content, run_multilevel)
+
+results_content <- pmap_dfr(list(models_content$outcome, models_content$predictor, fits_content), 
+  \(outcome, predictor, fit) {
+    fixef(fit, summary = FALSE) %>% 
+      get_effects(predictor) %>% 
+      map_dfr(~ summarize_draws(exp(.x)), .id = "term") %>% 
+      mutate(Outcome = outcome, n = nobs(fit))
+}) %>% 
+  mutate(Predictor = factor(labels[term], levels = labels)) %>% 
+  select(Predictor, Outcome, n, Estimate, LL, UL)
+
+# saved for the manuscript
+write_csv(results_content, "data/results/results_content.csv")
+```
+
+All models converged, with a maximum R-hat of `r sprintf("%.3f", max(map_dbl(fits_content, ~ max(rhat(.x), na.rm = TRUE))))`. The table shows odds ratios (1 = no relation) with 95% credible intervals.
+
+```{r}
+#| label: content-table
+results_content %>% 
+  mutate(cell = sprintf("%.2f [%.2f, %.2f]", Estimate, LL, UL)) %>% 
+  select(Predictor, Outcome, cell) %>% 
+  pivot_wider(names_from = Outcome, values_from = cell) %>% 
+  kable(col.names = c("Predictor", "Controversial (OR)", "Negative (OR)"))
+```
+
+For the popularity cues, all intervals included one. Descriptively, comments were less controversial on the two websites with popularity cues, but this difference was uncertain. Participants who were more concerned about their privacy were somewhat more likely to write controversial comments (the interval only just excluded one), and participants with more self-efficacy were more likely to write negative comments. Because we ran several tests, these results should be interpreted with caution.
+
+```{r SaveData, include=F}
+write.csv(
+  d,
+  file = "data/data/data.csv",
+  row.names = FALSE
+  )
+
+save.image(
+  file = "data/workspace_full.RData"
+)
+
+save(
+  d_raw, d_all, d_fs, d
+  , fit_baseline, fit_prereg
+  , des_pridel, des_selfdisc
+  , facval_tab
+  , fig_cor
+  , n_comments, n_desired, n_posts, n_speeding, n_time, n_words
+  , n_users, n_final
+  , resp_pattern, n_resp_pattern
+  , n_t1, age_t1_m, male_t1_m, college_t1_m
+  , n_t2, age_t2_m, male_t2_m, college_t2_m
+  , n_matched, n_final, age_final_m, male_final_m, college_final_m, words_m
+  , r_sesoi, r_sensitive, power_achieved
+  , no_words_perc
+  , effects_wrds_selfeff_12, effects_wrds_selfeff_67, effect_lkdlk_prcnt, effect_lk_prcnt
+  , wrds_pricon_7, wrds_pricon_1, wrds_selfeff_1, wrds_selfeff_7
+  , tab_slopes, tab_slopes_wide, tab_cues_calculus
+  , run_linear, summarize_draws
+  , file = "data/workspace.RData"
+)
+```

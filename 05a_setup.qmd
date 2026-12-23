@@ -1,0 +1,687 @@
+---
+title: "Set-Up"
+bibliography: 
+  - bibliography/references.bib
+aliases:
+  - 05a_analyses.html
+
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-expand: 2
+    code-fold: true
+    code-summary: "Show code"
+---
+
+```{r setup, include=F}
+knitr::opts_chunk$set(
+  warning = FALSE, 
+  echo = TRUE, 
+  error = FALSE, 
+  message = FALSE, 
+  prompt = FALSE, 
+  tidy = FALSE,  
+  fig.height = 6, 
+  fig.width = 8
+  )
+
+options(
+  digits = 3, 
+  width = 120
+  )
+```
+
+On these pages, you can find the analyses for the results reported in the paper. To see the underlying code, click on "Show code". We first load the packages, define functions, and prepare the data and the sample.
+
+# Packages
+
+Let's first load the packages we require for our analyses. Note that some need to be installed manually from github.
+
+```{r results='hide'}
+# install github packages
+# devtools::install_github("tdienlin/td@v0.0.2.6")  # uncomment to install
+# devtools::install_github("yrosseel/lavaan") 
+# remotes::install_github("stan-dev/cmdstanr")
+
+# define packages
+packages <- 
+  c(
+    "brms", 
+    "cowplot", 
+    "devtools", 
+    "english", 
+    "GGally",
+    "kableExtra", 
+    "knitr", 
+    "lavaan", 
+    "magrittr",
+    "marginaleffects",
+    "MVN",
+    "pwr", 
+    "quanteda", 
+    "semTools", 
+    "tidyverse",
+    "cmdstanr",
+    "td"
+    )
+
+# load packages
+lapply(
+  packages
+  # , install.packages
+  , library
+  , character.only = TRUE
+  , quietly = TRUE
+  )
+
+```
+
+# Custom Functions
+
+We now build some custom functions required for the analyses. Note that here you can find the syntax for the main analyses wrapped in helper functions, which we will then call below.
+
+```{r}
+# define function to silence result output
+# needed for brms
+hush <- 
+  function(
+    code
+    ){
+    sink("/dev/null") # use /dev/null in UNIX
+    tmp = code
+    sink()
+    return(tmp)
+    }
+
+get_desc <- 
+  function(
+    item,
+    name
+  ) {
+    desc <- 
+      select(
+        d, 
+        starts_with(
+          item
+          )
+        ) %>% 
+      apply(
+        1, 
+        mean, 
+        na.rm = TRUE
+        ) %>% 
+      as.data.frame() %>% 
+      summarise(
+        m = mean(., na.rm = TRUE), 
+        sd = sd(., na.rm = TRUE)
+        )
+    assign(
+      paste0(
+        "des_",
+        name
+      ),
+      desc,
+      envir = .GlobalEnv
+    )
+  }
+
+# Function to display diagnostics of fitted hurdle models
+model_diagnostics <- 
+  function(
+    model
+  ){
+  plot_grid(
+    pp_check(
+      model,
+      type = "dens_overlay",
+      nsamples = 100
+    ),
+    pp_check(
+      model,
+      type = "loo_pit_qq",
+      nsamples = 100
+    ),
+    pp_check(
+      model,
+      type = "stat",
+      stat = "median",
+      nsamples = 100
+    ),
+    pp_check(
+      model,
+      type = "stat",
+      stat = "mean",
+      nsamples = 100
+    ),
+    labels = c("Density overlay", "LOO-PIT QQ", "Predicted medians", "Predicted means"),
+    ncol = 2,
+    label_size = 8,
+    hjust = 0,
+    vjust = 0,
+    label_x = 0,
+    label_y = 0.93
+    )
+  }
+
+# wrapper function that runs relevant analyses for hurdle models
+dir.create("data/models", showWarnings = FALSE)
+run_hurdles <- 
+  function(
+    object,
+    name,
+    outcome,
+    predictor,
+    x_lab,
+    y_lab,
+    plot = FALSE,
+    ...
+    ){
+    
+    # define define general model
+    formula_mdl <- 
+      formula(
+        paste0(
+          outcome,
+          " ~ 1 + age + male + edu +",
+          predictor
+        )
+    )
+    
+    # define hurdle model
+    formula_hrdl <- 
+      formula(
+        paste0(
+          "hu ~ 1 + age + male + edu +",
+          predictor
+        )
+    )
+   
+    # fit model
+    fit <- 
+      hush(
+        brms::brm(
+          bf(
+            formula_mdl, 
+            formula_hrdl
+            ), 
+          data = object, 
+          family = hurdle_gamma(),
+          silent = TRUE,
+          refresh = 0,
+          iter = 2000,
+          seed = 2026,
+          backend = "rstan",
+          # save the fitted model; it is only refitted if model or data change
+          file = paste0("data/models/", name),
+          file_refit = "on_change"
+          )
+      )
+    
+    # export fit
+    assign(
+      paste0(
+        "fit_",
+        name),
+      fit,
+      envir = .GlobalEnv
+    )
+    
+    # plot model
+    if(
+      isTRUE(plot
+             )) {
+      plot(fit, ask = FALSE)
+  }
+    
+    # run diagnostics
+    fit_diagnostics <- 
+      model_diagnostics(fit)
+    plot(fit_diagnostics)
+    
+    # print summary
+    fit_summary <- 
+      summary(fit)
+    print(fit_summary)
+
+    # calculate slopes
+    slopes <-
+      cbind(
+        Outcome = outcome,
+        avg_slopes(fit)
+      )
+    
+    # print slopes
+    cat("\nResults of marginal effects:\n")
+    print(slopes)
+    
+    # export as object to environment
+    assign(
+      paste0(
+        "slopes_",
+        name
+        ),
+      slopes,
+      envir = .GlobalEnv
+    )
+    
+    # make figure
+    fig_res <- 
+      conditional_effects(
+        fit
+        # 83% intervals for the websites: if two do not overlap, the difference 
+        # roughly corresponds to p < .05; 95% intervals for the curves
+        , prob = if (predictor == "version") .83 else .95
+        , ask = FALSE
+      )
+    
+    # make figure
+    fig <- 
+      plot(
+        fig_res,
+        plot = FALSE
+      )[[predictor]] +
+      labs(
+        x = x_lab,
+        y = y_lab
+        )
+    
+    # plot figure
+    print(fig)
+    
+    # export as object to environment
+    assign(
+      paste0(
+        "fig_",
+        name
+      ),
+      fig,
+      envir = .GlobalEnv
+    )
+}
+```
+
+# Data Wrangling
+
+Let's next tidy up and prepare the data, so we can analyze them.
+
+```{r results='hide'}
+# load data
+# please note that in a prior step several different data sets were merged using information such as case_taken or IP-addresses. To guarantee the privacy of the participants, these data were removed, as were survey tokens, timestamps, federal state, and open-text answers. All IDs were replaced with random pseudonyms.
+d_raw <- read_csv("data/data/data_raw.csv")
+
+# recode variables
+d <- 
+  d_raw %>% 
+  dplyr::rename(
+    "male" = "SD01", 
+    "age" = "SD02_01", 
+    "edu_fac" = "SD04",
+    "TR02_01" = "TR01_01",
+    "TR02_02" = "TR01_05",
+    "TR02_03" = "TR01_09",
+    "TR01_01" = "TR01_02",
+    "TR01_02" = "TR01_03",
+    "TR01_03" = "TR01_04",
+    "TR01_04" = "TR01_06",
+    "TR01_05" = "TR01_07",
+    "TR01_06" = "TR01_08",
+    "TR01_07" = "TR01_10",
+    "TR01_08" = "TR01_11",
+    "TR01_09" = "TR01_12"
+    ) %>% 
+  mutate(
+    
+    #general
+    version = factor(
+      VE01_01, 
+      labels = c(
+        "Control", 
+        "Like", 
+        "Like & dislike"
+        )
+      ),
+    version_lkdslk = factor(
+      version, 
+      levels = c(
+        "Like & dislike", 
+        "Like", 
+        "Control"
+        )
+      ),
+    version_no = recode(
+      version, 
+      "Control" = 1, 
+      "Like" = 2, 
+      "Like & dislike" = 3
+      ),
+    male = replace_na(
+      male, 
+      "[3]") %>% 
+      dplyr::recode(
+        "männlich [1]" = 1, 
+        "weiblich [2]" = 0
+        ),
+    age_grp = cut(
+      age, 
+      breaks = c(0, 29, 39, 49, 59, 100), 
+      labels = c("<30", "30-39", "40-49", "50-59", ">59")
+      ),
+    
+    # contrasts
+    like = recode(
+      version, 
+      "Control" = 0, 
+      "Like" = 1, 
+      "Like & dislike" = 0
+      ),
+    likedislike = recode(
+      version, 
+      "Control" = 0, 
+      "Like" = 0, 
+      "Like & dislike" = 1
+      ),
+    control = recode(
+      version, 
+      "Control" = 1, 
+      "Like" = 0, 
+      "Like & dislike" = 0
+      ),
+    
+    # recode
+    edu = recode(
+      edu_fac, 
+      "Hauptschulabschluss/Volksschulabschluss" = 1, 
+      "Noch Schüler" = 1,
+      "Realschulabschluss (Mittlere Reife)" = 1,
+      "Abschluss Polytechnische Oberschule 10. Klasse (vor 1965: 8. Klasse)" = 1,
+      "Anderer Schulabschluss:" = 1,
+      "Fachhochschulreife (Abschluss einer Fachoberschule)" = 2,
+      "Abitur, allgemeine oder fachgebundene Hochschulreife (Gymnasium bzw. EOS)" = 2,
+                 "Hochschulabschluss" = 3),
+    PC01_03 = 8 - PC01_03, 
+    SE01_05 = 8 - SE01_05, 
+    SE01_06 = 8 - SE01_06,
+    
+    # behavioral data
+    words = replace_na(
+      words, 
+      0
+      ),
+    # words + reactions (likes/dislikes count twice): outcome of the original preregistration
+    words_react = words + (reactions * 2),
+    time_read_MIN = time_read / 60,
+    time_sum_min_t2 = TIME_SUM_t2 / 60,
+    
+    # take logarithm
+    words_log = log1p(words),
+    words_react_log = log1p(words_react)
+  )
+
+# variable labels
+var_names <- c(
+  "Privacy concerns", 
+  "Gratifications general", 
+  "Gratifications specific",
+  "Privacy deliberation", 
+  "Self-efficacy", 
+  "Trust general", 
+  "Trust specific",
+  "Words log",
+  "Self-disclosure"
+  )
+
+var_names_breaks <- c(
+  "Privacy\nconcerns", 
+  "Gratifications\ngeneral", 
+  "Gratifications\nspecific",
+  "Privacy\ndeliberation", 
+  "Self-\nefficacy", 
+  "Trust\ngeneral", 
+  "Trust\nspecific",
+  "Words (log)",
+  "Self-\ndisclosure"
+  )
+
+# Extract sample characteristics and descriptives.
+# sample descriptives t1
+n_t1 <- nrow(d)
+age_t1_m <- mean(d$age, na.rm = TRUE)
+male_t1_m <- mean(d$male, na.rm = TRUE)
+college_t1_m <- table(d$edu)[3] / n_t1
+
+# sample descriptives t2
+# participants
+n_t2 <- 
+  filter(
+    d, 
+    !is.na(
+      completed_t2
+      )
+    ) %>% 
+  nrow()
+
+# age
+age_t2_m <- 
+  filter(
+    d, 
+    !is.na(
+      completed_t2
+      )
+    ) %>% 
+  select(
+    age
+    ) %>% 
+  mean()
+
+# gender
+male_t2_m <- 
+  filter(
+    d, 
+    !is.na(
+      completed_t2
+      )
+    ) %>% 
+  select(
+    male
+    ) %>% 
+  mean(
+    na.rm = TRUE
+    )
+
+# education
+college_t2_m <- 
+  filter(
+    d, 
+    !is.na(
+      completed_t2
+      )
+    ) %>% 
+  select(
+    edu
+    ) %>% 
+  table() %>% 
+  .[3] / n_t2
+
+# descriptives users
+n_users <- 
+  filter(
+    d, 
+    !is.na(
+      post_count
+      )
+    ) %>% 
+  nrow()
+
+# characteristics of posts
+n_comments <- 
+  sum(
+    d$post_count, 
+    na.rm = TRUE
+    )
+
+n_words <- 
+  sum(
+    d$words, 
+    na.rm = TRUE
+    )
+
+n_time <- 
+  sum(
+    d$time_read_MIN, 
+    na.rm = TRUE
+    )
+
+n_posts <- 
+  sum(
+    d$post_count, 
+    na.rm = TRUE
+    )
+
+# filter unmatched cases, use only completes
+d <- 
+  filter(
+    d, 
+    !is.na(
+      post_count
+      ) & !is.na(
+        completed_t2
+        )
+    ) 
+
+n_matched <- nrow(d)
+
+# save data file with all participants to compare results
+d_all <- d
+```
+
+# Sample
+
+## Speeders
+
+We filtered participants who answered the questionnaire in less than three minutes, which we considered to be unreasonably fast.
+
+```{r}
+# filter speeders
+time_crit <- 3 # minimum time on survey
+
+# count number of speeders
+n_speeding <- 
+  nrow(
+    filter(
+      d, 
+      time_sum_min_t2 < time_crit
+      )
+    )
+
+# Deletion of fast respondents
+d <- 
+  filter(
+    d, 
+    time_sum_min_t2 >= time_crit
+    )
+```
+
+## Response Patterns
+
+We inspected the data manually for cases with obvious response patterns. The following cases show extreme response patterns (alongside fast response times), and were hence removed.
+
+```{r}
+# identify response patterns
+resp_pattern <- c(
+  "P1201", 
+  "P0032"  # clear response pattern
+  )
+
+n_resp_pattern <- 
+  length(
+    resp_pattern
+    )
+
+d %>% 
+  filter(
+    id %in% resp_pattern
+    ) %>% 
+  select(
+    id, 
+    GR01_01:SE01_06, 
+    topics_entered:reactions, 
+    TIME_SUM_t1, 
+    TIME_SUM_t2
+    ) %>% 
+  kable() %>% 
+  kable_styling("striped") %>% 
+  scroll_box(width = "100%")
+
+d %<>% 
+  filter(
+    !id %in% resp_pattern
+    )
+
+# sample descriptives final data set
+n_final <- nrow(d)
+age_final_m <- mean(d$age)
+male_final_m <- mean(d$male, na.rm = TRUE)
+college_final_m <- table(d$edu)[[3]] / n_final
+```
+
+# Self-Disclosure Index
+
+We construct the self-disclosure index here, after the final sample has been determined, because the standardization depends on the sample.
+Following @omarzuDisclosureDecisionModel2000, self-disclosure consists of three dimensions: quantity (number of words), breadth (average number of topics per comment, 0–3), and depth (average number of disclosure markers per comment: personal experience + emotional expression + political opinion, 0–3).
+Breadth and depth stem from the coding of all comments: Manually coded comments keep their human labels, and all other comments were coded by the LLM (see `04h_final_classification.ipynb`).
+Participants who did not comment get 0 on all three dimensions.
+
+Each dimension is z-standardized and then linearly transformed so that its lowest value is 0.
+The index is the mean of the three transformed dimensions, which is again standardized and transformed so that its lowest value is 0.
+Participants who did not comment hence have a value of exactly 0, and all other values are expressed in standard deviations.
+
+```{r sd-indicators}
+# codes per comment (human labels where available, otherwise LLM), aggregated per person
+comments_coded <- read_csv("data/comments/final/comments_classified_final.csv")
+
+sd_components <-
+  comments_coded %>%
+  filter(!is.na(id)) %>%
+  group_by(id) %>%
+  summarise(
+    breadth_mean = mean(breadth, na.rm = TRUE),   # 0-3, mean topics per comment
+    depth_mean   = mean(depth, na.rm = TRUE)      # 0-3, mean of pers_exp + emot_exp + pol_opin
+    )
+
+# z-standardize, then shift so that the lowest value is 0
+z_min0 <- function(x) {
+  z <- as.numeric(scale(x))
+  z - min(z)
+  }
+
+d <-
+  d %>%
+  select(-any_of(c("breadth_mean", "depth_mean"))) %>%
+  left_join(sd_components, by = "id") %>%
+  mutate(
+    # non-commenters disclosed nothing
+    across(c(breadth_mean, depth_mean), ~ replace_na(.x, 0)),
+    sd_quantity = z_min0(words),
+    sd_breadth  = z_min0(breadth_mean),
+    sd_depth    = z_min0(depth_mean)
+    )
+```
+
+```{r sd-index}
+d <-
+  d %>%
+  mutate(
+    self_disc = (sd_quantity + sd_breadth + sd_depth) / 3,
+    self_disc = (self_disc - min(self_disc)) / sd(self_disc)
+    )
+
+# checks: non-commenters exactly 0, all commenters above 0
+stopifnot(all(d$self_disc[d$words == 0] == 0))
+stopifnot(all(d$self_disc[d$words > 0] > 0))
+```
+
+```{r save, include=F}
+# used by the next page
+save.image("data/workspace_full.RData")
+```

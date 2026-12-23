@@ -1,0 +1,100 @@
+---
+title: "Power Analyses"
+bibliography: 
+  - bibliography/references.bib
+
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-expand: 2
+    code-fold: true
+    code-summary: "Show code"
+---
+
+```{r setup, include=F}
+knitr::opts_chunk$set(
+  warning = FALSE, 
+  echo = TRUE, 
+  error = FALSE, 
+  message = FALSE, 
+  prompt = FALSE, 
+  tidy = FALSE,  
+  fig.height = 6, 
+  fig.width = 8
+  )
+
+options(
+  digits = 3, 
+  width = 120
+  )
+
+# results of the previous page (the pages build on one another and run in the order of the menu)
+load("data/workspace_full.RData")
+invisible(lapply(packages, library, character.only = TRUE))
+```
+
+We estimate the required sample size, the achieved power, and the smallest effects that we could detect reliably.
+
+In what follows, we report power analyses for our study. Please note that we conduct a rudimentary power analysis, assuming bivariate correlations. (At the time, we were not yet aware of the existence of power analyses for multivariate structural equation models.)
+
+```{r include=F}
+# define pwr-criteria
+z_crit <- 1.96
+alpha <- .05
+power_desired <- .95
+r_sesoi <- .10
+```
+
+We first estimate the sample size necessary to find small effects in 95% of all cases.
+
+```{r}
+# estimate pwr-samplesize
+pwr.r.test(
+  r = r_sesoi, 
+  sig.level = alpha, 
+  power = power_desired, 
+  alternative = "greater"
+  ) %T>%
+  print %$% 
+  n %>% 
+  round(0) ->
+  n_desired
+```
+
+We then compute the power we have achieved with our final sample size to detect small effects.
+
+```{r}
+# compute pwr-achieved
+pwr.r.test(
+  n = n_final, 
+  r = r_sesoi, 
+  sig.level = alpha, 
+  alternative = "greater"
+  ) %T>%
+  print %$% 
+  power %>% 
+  round(2) ->
+  power_achieved
+```
+
+We finally compute what effect size we are likely to find in 95% of all cases given our final sample size.
+
+```{r}
+# estimate pwr-sensitivity
+pwr.r.test(
+  n = n_final, 
+  power = power_desired, 
+  sig.level = alpha, 
+  alternative = "greater"
+  ) %T>%
+  print %$% 
+  r %>% 
+  round(2) ->
+  r_sensitive
+```
+
+```{r save, include=F}
+# used by the next page
+save.image("data/workspace_full.RData")
+```

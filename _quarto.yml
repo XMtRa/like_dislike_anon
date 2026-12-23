@@ -1,14 +1,32 @@
 project:
   type: website
   output-dir: docs
+  # rendered in this order: the analysis pages build on one another, and the
+  # manuscript uses their results. New pages need to be added here.
   render:
-    - "*.qmd"
-    - "*.rmd"
-    - "*.ipynb"
-    - "!01a_manuscript_original.rmd"
-    - "!05c_analyses_revision.qmd"
+    - 05a_setup.qmd
+    - 05b_power.qmd
+    - 05c_measures.qmd
+    - 05d_preregistered.qmd
+    - 05e_exploratory.qmd
+    - 05f_robustness.qmd
+    - 02a_prereg_original.qmd
+    - 02b_prereg_changes.rmd
+    - 03a_website.rmd
+    - 03b_items.rmd
+    - 04a_procedure.qmd
+    - 04b_codebook.qmd
+    - 04c_manual_coding.qmd
+    - 04d_pretrained_model.ipynb
+    - 04e_system_prompt.qmd
+    - 04f_llm_classification.ipynb
+    - 04g_model_comparison.qmd
+    - 04h_final_classification.ipynb
+    - 01_manuscript.qmd
+    - index.qmd
   resources:
     - codebook/*.pdf
+    - preregistration/*.pdf
 
 lang: en
 
@@ -20,7 +38,7 @@ website:
   bread-crumbs: false
   repo-url: https://github.com/XMtRa/like_dislike_anon
   repo-actions: [edit, source, issue]
-  page-navigation: true
+  page-navigation: false
   back-to-top-navigation: true
   page-footer: 
     center: "© 2026, The Authors" 
@@ -35,30 +53,52 @@ website:
     contents:
       - href: index.qmd
         text: "Home"
-      - href: 01b_manuscript_rev.qmd
+      - href: 01_manuscript.qmd
         text: "Manuscript"
-      - href: 05a_analyses.qmd
-        text: "Analyses"
-      - section: "Content Analysis"
+      - section: "Preregistration"
         contents:
-          - appendix_classification_procedure.qmd
-          - appendix_codebook.qmd
-          - 03_coding_manual_icr.qmd
-          - 04a_pretrained_classification.ipynb
-          - 04b_llm_classification.ipynb
-          - appendix_model_comparison.qmd
-          - appendix_system_prompt.qmd
-          - 04c_final_classification.ipynb
-      - href: 05b_analyses_additional.qmd
-        text: "Additional Analyses"
+          - href: 02a_prereg_original.qmd
+            text: "Original Preregistration"
+          - href: 02b_prereg_changes.rmd
+            text: "Changes to Preregistration"
       - section: "Materials"
         contents:
-          - href: appendix_website.rmd
+          - href: 03a_website.rmd
             text: "Website Interface"
-          - href: 02_items.rmd
-            text: "Items"
-      - href: appendix_prereg_note.qmd
-        text: "Open Science and Preregistration"
+          - href: 03b_items.rmd
+            text: "Questionnaire Items"
+      - section: "Content Analysis"
+        contents:
+          - href: 04a_procedure.qmd
+            text: "Procedure"
+          - href: 04b_codebook.qmd
+            text: "Codebook"
+          - href: 04c_manual_coding.qmd
+            text: "Manual Coding & Reliability"
+          - href: 04d_pretrained_model.ipynb
+            text: "Pretrained Model"
+          - href: 04e_system_prompt.qmd
+            text: "System Prompt"
+          - href: 04f_llm_classification.ipynb
+            text: "LLM Classification"
+          - href: 04g_model_comparison.qmd
+            text: "Model Comparison"
+          - href: 04h_final_classification.ipynb
+            text: "Final Classification"
+      - section: "Analyses"
+        contents:
+          - href: 05a_setup.qmd
+            text: "Set-Up"
+          - href: 05b_power.qmd
+            text: "Power Analyses"
+          - href: 05c_measures.qmd
+            text: "Measures"
+          - href: 05d_preregistered.qmd
+            text: "Preregistered Analyses"
+          - href: 05e_exploratory.qmd
+            text: "Exploratory Analyses"
+          - href: 05f_robustness.qmd
+            text: "Robustness Checks"
 
 format:
   html:
@@ -67,13 +107,20 @@ format:
       light: cosmo
       dark: cyborg
     css: styles.css
+    # website title (top left) links to the home page, also if the website is opened locally
+    include-after-body:
+      - text: |
+          <script>
+          document.querySelectorAll(".sidebar-title > a, .navbar-brand-container a, .quarto-secondary-nav-title a").forEach(function (a) {
+            a.setAttribute("href", "index.html");
+          });
+          </script>
     toc: true
     grid:
       margin-width: 300px
       body-width: 800px
       gutter-width: 2em
-      
+
 knitr:
   opts_chunk:
-    fig.path: "assets/figures/"
-    cache.path: "assets/cache/"
+    cache.path: ".cache/"

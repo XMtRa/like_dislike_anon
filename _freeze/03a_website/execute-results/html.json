@@ -1,0 +1,15 @@
+{
+  "hash": "c79b9c4466404b23e416ef83fad8ea97",
+  "result": {
+    "engine": "knitr",
+    "markdown": "---\ntitle: \"The Participation Platform\"\naliases:\n  - appendix_website.html\n---\n\n## Main page\n\n![Screenshot of the website's landing page (translated into English).](figures/website/website_translated.png)\n\n## Example comments\n\n![Screenshot of example user comments on the website (translated into English).](figures/website/comments_translated.png)",
+    "supporting": [],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}
